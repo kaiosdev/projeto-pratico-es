@@ -1,0 +1,26 @@
+@startuml
+!include style.iuml
+autonumber
+title Diagrama de Sequência 8 — Consultar o histórico emocional (UC15)
+actor Usuário as U
+participant "EmotionalHistoryScreen" as EH
+participant "EmotionalEntryStorage" as ST
+database "SharedPreferences\n(registros e pendentes)" as SP
+participant "HumorRepository\n(Dio)" as HR
+participant "API /humor\n(Express)" as API
+database "MySQL\nregistros_emocionais" as DB
+
+U -> EH : abre o histórico (ou puxa para atualizar)
+EH -> ST : loadAll()
+ST -> HR : sincronizar(): reenvia os pendentes\n(POST /humor) e chama listar()
+HR -> API : GET /humor  (Bearer token)
+API -> DB : SELECT ... WHERE usuario_id = ?
+API --> HR : 200 { registros: [...] }
+alt API respondeu em até 3 s
+  ST -> SP : mescla o histórico do servidor com o local
+else sem rede ou lenta
+  ST -> SP : usa só os dados do aparelho
+end
+ST --> EH : registros (mais recente primeiro) e ids pendentes
+EH --> U : lista com média, melhor, pior e ícone de nuvem\n(verde = no servidor, laranja = só no celular)
+@enduml

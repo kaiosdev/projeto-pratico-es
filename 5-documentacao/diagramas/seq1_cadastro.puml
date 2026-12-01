@@ -1,7 +1,7 @@
 @startuml
 !include style.iuml
 autonumber
-title Diagrama de Sequência 1 — Cadastrar conta e verificar código (UC02 + UC03)
+title Diagrama de Sequência 1 — Cadastrar conta com e-mail e senha (UC02)
 actor Usuário as U
 participant "RegisterScreen" as RS
 participant "ValidadorAuth" as VA
@@ -34,19 +34,13 @@ MW -> AC : next() → syncUser(req, res)
 AC -> UM : buscarPorFirebaseUid(uid)
 UM -> DB : SELECT * FROM users WHERE firebase_uid = ?
 DB --> UM : vazio
+AC -> UM : buscarPorEmail(email)  [mesma conta recriada?]
 AC -> UM : criar({firebaseUid, nome, email})
 UM -> DB : INSERT INTO users (...)
 AC -> UM : buscarPorId(novoId)
-UM -> DB : SELECT ... WHERE id = ?
 AC --> AR : 201 { usuario }
 AR --> AN : UsuarioModel
 AN -> SM : salvarSessao(token, usuario.id, usuario.nome)
 AN --> RS : estado = data(usuario)
-RS -> OTP : pushReplacement(email)
-U -> OTP : digita código de 6 dígitos
-OTP -> VA : validarCodigoVerificacao(código, expiraEm)
-OTP -> AC : POST /auth/verify-otp → verifyOtp()
-note right of AC : MVP: aceita o código fixo 123456
-AC --> OTP : 200 "Código verificado com sucesso!"
-OTP -> U : abre Onboarding (1º acesso) ou Home
+RS -> OTP : pushReplacement(email)  → verificação do código (UC03, Diagrama 6)
 @enduml

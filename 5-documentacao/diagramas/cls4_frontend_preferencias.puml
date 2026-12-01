@@ -1,6 +1,6 @@
 @startuml
 !include style.iuml
-title Diagrama de Classes 4 — App Flutter: modelos de domínio persistidos localmente (lib/screens) — parte B
+title Diagrama de Classes 4 — App Flutter: modelos de domínio (lib/screens) — parte B
 hide empty members
 package "Premium e assistente (US-08, US-17)" as P3 {
   enum PremiumPlan {
@@ -10,12 +10,17 @@ package "Premium e assistente (US-08, US-17)" as P3 {
   }
   class PremiumStatus {
     + isPremium : bool
+    + plan : PremiumPlan
     + subscribedAt : DateTime?
     + expiresAt : DateTime?
     + daysLeft : int
-    + subscribe(plan)
-    + cancel()
-    + save() / load()
+    + fromApi(assinatura)
+    + subscribe(plan) / cancel()
+    + save() / load()  [cópia local]
+  }
+  class UsuarioRepository <<API>> {
+    + obterPerfil()  → GET /usuarios/me
+    + alterarPlano(plano)  → PUT /usuarios/me/plano
   }
   class ChatMessage {
     + id : String
@@ -44,6 +49,7 @@ package "Preferências, offline e onboarding (US-04, US-14, US-15, US-19)" as P4
     + systemPermissionGranted : bool
     + reminderTime : TimeOfDay = 20:00
     + categories : Map<String,bool>
+    + aplicarLembrete()
     + save() / load()
   }
   class OfflineSettings {
@@ -74,9 +80,10 @@ package "Preferências, offline e onboarding (US-04, US-14, US-15, US-19)" as P4
   }
 }
 PremiumStatus --> PremiumPlan
+PremiumStatus ..> UsuarioRepository : assina / cancela
 ChatStorage ..> ChatMessage
 ChatStorage ..> ChatbotStyle
 Engine ..> ChatbotStyle
 OfflineSettings "1" *-- "*" DownloadedItem
-note "Estas classes persistem os dados no dispositivo via\n**SharedPreferences** (save()/load() ou classes *Storage).\nNesta versão não há chamada ao backend para esses dados." as N
+note "Premium: salvo no MySQL (tabela assinaturas, via PUT /usuarios/me/plano) com uma cópia no aparelho.\nAssistente, preferências, offline e onboarding: persistidos apenas no aparelho (SharedPreferences).\nNão há cobrança real no MVP." as N
 @enduml
