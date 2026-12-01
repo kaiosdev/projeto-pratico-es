@@ -49,18 +49,19 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       await FirebaseAuth.instance.sendPasswordResetEmail(
         email: _emailController.text.trim(),
       );
+      if (!mounted) return;
       setState(() {
         _isLoading = false;
         _emailSent = true;
       });
     } on FirebaseAuthException catch (e) {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
       final mensagem = e.code == 'user-not-found'
           ? 'Não encontramos uma conta com este e-mail.'
           : 'Não foi possível enviar o e-mail de recuperação. Tente novamente.';
       _showSnackBar(mensagem, isError: true);
     } catch (e) {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
       _showSnackBar('Não foi possível conectar ao servidor. Verifique sua conexão.', isError: true);
     }
   }

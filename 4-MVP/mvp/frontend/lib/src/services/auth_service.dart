@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'api_config.dart';
 import 'session_manager.dart';
+import 'api_client.dart';
 import 'package:flutter/foundation.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -79,19 +80,28 @@ class AuthService {
     }
   }
 
-  /// Verifica o código de confirmação enviado durante o cadastro (US-16).
-  static Future<bool> verificarCodigo({required String email, required String codigo}) async {
+  /// Pede à API um novo código de verificação (enviado para o e-mail da
+  /// conta logada). Devolve quantos segundos o código vale.
+  static Future<({bool sucesso, String? mensagem, int segundos})> enviarCodigo() async {
     try {
-      final response = await http.post(
-        Uri.parse('${ApiConfig.baseUrl}/auth/verify-otp'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'email': email, 'codigo': codigo}),
-      );
+      final response = await criarDio().post('/auth/send-otp');
+      final segundos = (response.data['expiraEmSegundos'] as num?)?.toInt() ?? 900;
+      return (sucesso: true, mensagem: null, segundos: segundos);
+    } catch (e) {
+      debugPrint('Erro ao enviar OTP: $e');
+      return (sucesso: false, mensagem: mensagemDeErro(e), segundos: 0);
+    }
+  }
 
-      return response.statusCode == 200;
+  /// Verifica o código de confirmação enviado durante o cadastro (US-16).
+  /// O e-mail é o do usuário logado (vem do token), por isso não é enviado.
+  static Future<AuthResult> verificarCodigo({required String codigo}) async {
+    try {
+      await criarDio().post('/auth/verify-otp', data: {'codigo': codigo});
+      return AuthResult.sucessoCom();
     } catch (e) {
       debugPrint('Erro ao verificar OTP: $e');
-      return false;
+      return AuthResult.erro(mensagemDeErro(e));
     }
   }
 

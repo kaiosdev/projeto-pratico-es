@@ -191,6 +191,7 @@ class _SocialScreenState extends State<SocialScreen> with SingleTickerProviderSt
   Future<void> _loadData() async {
     final profile = await SocialProfile.load();
     final feed = await SocialFeedStorage.load();
+    if (!mounted) return;
     setState(() {
       _profile = profile;
       _feed = feed;
@@ -242,6 +243,7 @@ class _SocialScreenState extends State<SocialScreen> with SingleTickerProviderSt
 
     await SocialFeedStorage.add(post);
     final feed = await SocialFeedStorage.load();
+    if (!mounted) return;
     setState(() => _feed = feed);
     _showSnack('Humor compartilhado! 🎉');
     _tabController.animateTo(1);

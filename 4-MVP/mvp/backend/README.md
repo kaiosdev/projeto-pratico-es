@@ -41,7 +41,8 @@ O backend depende de uma chave privada do Firebase para validar os tokens de log
 copy .env.example .env
 ```
 2. Abra o `.env` e preencha as credenciais do seu MySQL local (usuário, senha e porta).
-3. Execute o script `database.sql` na sua interface de banco de dados (ex: MySQL Workbench) para criar a estrutura inicial da tabela `users`.
+3. Execute o script `database.sql` na sua interface de banco de dados (ex: MySQL Workbench) para criar as tabelas `users`, `registros_emocionais`, `codigos_verificacao` e `assinaturas`. Se o banco já existia, rode o script de novo: ele só cria o que falta.
+4. (Opcional) Preencha `SMTP_HOST`, `SMTP_USER` e `SMTP_PASS` para enviar o código de verificação por e-mail. Sem isso, o código aparece no terminal da API (`[OTP] ... Código para fulano@email.com: 123456`).
 
 ---
 
@@ -67,8 +68,12 @@ npm run dev
 
 Se tudo estiver configurado corretamente, o console exibirá:
 ```text
-🚀 Servidor rodando em http://localhost:3000
-✅ Conectado ao MySQL com sucesso!
+Servidor SlowDown rodando na porta 3000
+```
+
+**4. Testes de unidade (não precisam de banco):**
+```bash
+npm test
 ```
 
 ---
@@ -77,9 +82,20 @@ Se tudo estiver configurado corretamente, o console exibirá:
 
 A API expõe as seguintes rotas para consumo do Frontend Flutter:
 
-- `POST /auth/sync` — Sincroniza o usuário (Firebase ↔ MySQL) na criação da conta. Requer Header `Authorization: Bearer <token>`.
-- `POST /auth/verify-otp` —  Rota pública que valida o código de 6 dígitos gerado no fluxo de cadastro.
-- `GET /auth/me` — Retorna os dados completos do usuário autenticado no momento.
+Todas exigem o Header `Authorization: Bearer <ID token do Firebase>`.
+
+| Método e rota | O que faz | Respostas |
+|---|---|---|
+| `POST /auth/sync` | Cria o usuário no MySQL no primeiro acesso ou devolve o existente | 200, 201, 401, 500 |
+| `POST /auth/send-otp` | Gera um código de 6 dígitos (vale 15 min) e envia para o e-mail da conta | 200, 429 (reenvio antes de 1 min), 500 |
+| `POST /auth/verify-otp` | Confere `{ "codigo": "123456" }`; bloqueia após 5 erros | 200, 400 (inválido/expirado), 429 |
+| `POST /humor` | Salva um registro emocional `{ id, escala, emoji, label, cor_hex, nota, data }` | 201, 400, 404 |
+| `GET /humor` | Lista os registros do usuário (mais recente primeiro) | 200, 404 |
+| `DELETE /humor` | Apaga o histórico emocional do usuário | 200, 404 |
+| `GET /usuarios/me` | Perfil do usuário logado + assinatura Premium (vencida volta para o padrão) | 200, 404 |
+| `PUT /usuarios/me/plano` | `{ "plano": "mensal" \| "anual" \| "nenhum" }` — assina (30/365 dias) ou cancela | 200, 400, 404 |
+
+`GET /` responde `{ "status": "ok" }` para testar se a API está no ar.
 
 ---
 
@@ -91,11 +107,13 @@ A arquitetura segue o padrão de roteamento modular do Express:
 slowdown-backend/
  ┣ 📂 src/
  ┃ ┣ 📂 config/        # Arquivos de conexão (database.js, firebase.js)
- ┃ ┣ 📂 controllers/   # Lógica de negócio e respostas (authController.js)
+ ┃ ┣ 📂 controllers/   # Lógica de negócio e respostas (authController, humorController, usuarioController)
  ┃ ┣ 📂 middlewares/   # Interceptadores de segurança (authMiddleware.js)
- ┃ ┣ 📂 models/        # Interação e queries no banco (userModel.js)
- ┃ ┣ 📂 routes/        # Definição dos endpoints da API (authRoutes.js)
+ ┃ ┣ 📂 models/        # Interação e queries no banco (userModel, humorModel, otpModel, assinaturaModel)
+ ┃ ┣ 📂 routes/        # Definição dos endpoints da API (authRoutes, humorRoutes, usuarioRoutes)
+ ┃ ┣ 📂 services/      # Envio de e-mail do código de verificação (emailService.js)
  ┃ ┗ 📜 server.js      # Ponto de entrada e inicialização do servidor Express
+ ┣ 📂 test/          # Testes de unidade (node --test)
  ┣ 📜 database.sql     # Script de criação das tabelas relacionais
  ┣ 📜 .env             # Variáveis de ambiente locais
  ┗ 📜 package.json     # Gerenciamento de pacotes e scripts do Node

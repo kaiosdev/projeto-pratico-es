@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../src/repositories/usuario_repository.dart';
+import '../src/services/api_client.dart';
 
 // ─── Modelo de Assinatura Premium ─────────────────────────────────────────────
 //
-// Hoje o projeto não tem `in_app_purchase` nem um backend de assinaturas
-// (não há cloud_firestore no pubspec.yaml), então este modelo persiste o
-// status localmente via SharedPreferences — igual ao PetStatus do
-// pet_screen.dart. Ao integrar um gateway de pagamento de
-// verdade (in_app_purchase / RevenueCat / Stripe), é só trocar o conteúdo
-// de `subscribe()` e `cancel()` por chamadas reais e manter a mesma
-// interface, para não precisar mexer na tela.
+// O plano fica salvo no MySQL (tabela assinaturas, via PUT /usuarios/me/plano)
+// e uma cópia fica no aparelho para abrir a tela rápido e sem internet.
+// Assinar ou cancelar exige conexão. Não há cobrança real no MVP: ao
+// integrar um gateway (in_app_purchase / Stripe), a cobrança entra antes
+// da chamada à API em `_confirmSubscribe()`.
 
 enum PremiumPlan { none, monthly, yearly }
 
@@ -25,6 +25,17 @@ class PremiumStatus {
     this.subscribedAt,
     this.expiresAt,
   });
+
+  /// Converte o campo "assinatura" da API (null = sem Premium)
+  factory PremiumStatus.fromApi(Map<String, dynamic>? assinatura) {
+    if (assinatura == null) return PremiumStatus();
+    return PremiumStatus(
+      isPremium: true,
+      plan: assinatura['tipo'] == 'anual' ? PremiumPlan.yearly : PremiumPlan.monthly,
+      subscribedAt: DateTime.tryParse(assinatura['assinadoEm'] ?? '')?.toLocal(),
+      expiresAt: DateTime.tryParse(assinatura['expiraEm'] ?? '')?.toLocal(),
+    );
+  }
 
   int get daysLeft {
     if (expiresAt == null) return 0;
@@ -96,6 +107,8 @@ class _PremiumScreenState extends State<PremiumScreen> {
 
   late PremiumStatus _status;
   bool _isLoading = true;
+  bool _salvando = false;
+  final UsuarioRepository _api = UsuarioRepository();
   PremiumPlan _selectedPlan = PremiumPlan.yearly;
 
   @override
@@ -106,10 +119,42 @@ class _PremiumScreenState extends State<PremiumScreen> {
 
   Future<void> _loadData() async {
     final status = await PremiumStatus.load();
+    if (!mounted) return;
     setState(() {
       _status = status;
       _isLoading = false;
     });
+
+    // Atualiza com o plano salvo no servidor (se houver conexão)
+    try {
+      final perfil = await _api.obterPerfil().timeout(const Duration(seconds: 5));
+      await _aplicarDoServidor(perfil);
+    } catch (_) {
+      // sem conexão: fica com a cópia local
+    }
+  }
+
+  Future<void> _aplicarDoServidor(Map<String, dynamic> perfil) async {
+    final status = PremiumStatus.fromApi(
+        perfil['assinatura'] == null ? null : Map<String, dynamic>.from(perfil['assinatura'] as Map));
+    await status.save();
+    if (!mounted) return;
+    setState(() => _status = status);
+  }
+
+  /// Envia o novo plano para a API ('mensal', 'anual' ou 'nenhum')
+  Future<bool> _enviarPlano(String plano) async {
+    setState(() => _salvando = true);
+    try {
+      final perfil = await _api.alterarPlano(plano);
+      await _aplicarDoServidor(perfil);
+      return true;
+    } catch (e) {
+      if (mounted) _showSnack(mensagemDeErro(e));
+      return false;
+    } finally {
+      if (mounted) setState(() => _salvando = false);
+    }
   }
 
   void _showSnack(String msg) {
@@ -149,10 +194,9 @@ class _PremiumScreenState extends State<PremiumScreen> {
       ),
     );
 
-    if (confirmed == true) {
-      setState(() => _status.subscribe(_selectedPlan));
-      await _status.save();
-      _showSnack('Bem-vindo ao Premium! 👑');
+    if (confirmed == true && !_salvando) {
+      final ok = await _enviarPlano(_selectedPlan == PremiumPlan.yearly ? 'anual' : 'mensal');
+      if (ok && mounted) _showSnack('Bem-vindo ao Premium! 👑');
     }
   }
 
@@ -162,9 +206,9 @@ class _PremiumScreenState extends State<PremiumScreen> {
       builder: (_) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: const Text('Cancelar assinatura'),
-        content: Text(
-          'Você continuará com os benefícios Premium até '
-          '${_status.expiresAt != null ? _formatDate(_status.expiresAt!) : ''}. '
+        // RN12: ao cancelar, o acesso Premium é removido na hora
+        content: const Text(
+          'Seus benefícios Premium serão removidos agora. '
           'Deseja mesmo cancelar?',
         ),
         actions: [
@@ -181,10 +225,9 @@ class _PremiumScreenState extends State<PremiumScreen> {
       ),
     );
 
-    if (confirmed == true) {
-      setState(() => _status.cancel());
-      await _status.save();
-      _showSnack('Assinatura cancelada.');
+    if (confirmed == true && !_salvando) {
+      final ok = await _enviarPlano('nenhum');
+      if (ok && mounted) _showSnack('Assinatura cancelada.');
     }
   }
 

@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import '../models/usuario_model.dart';
+import '../services/api_client.dart';
 
 class AuthRepository {
   final Dio _client;
@@ -13,7 +14,7 @@ class AuthRepository {
       });
       return UsuarioModel.fromJson(response.data['usuario']);
     } on DioException catch (e) {
-      throw Exception(e.response?.data['mensagem'] ?? 'Falha ao sincronizar dados com o servidor.');
+      throw Exception(mensagemDeErro(e, padrao: 'Falha ao sincronizar dados com o servidor.'));
     }
   }
 }

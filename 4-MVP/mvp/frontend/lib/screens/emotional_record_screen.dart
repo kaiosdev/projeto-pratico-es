@@ -122,6 +122,7 @@ class _EmotionalRecordScreenState extends State<EmotionalRecordScreen> {
       ),
     );
 
+    if (!mounted) return;
     setState(() => _saved = true);
   }
 

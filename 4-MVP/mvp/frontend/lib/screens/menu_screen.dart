@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+import 'emotional_entry_storage.dart';
 import '../src/services/session_manager.dart';
 import 'profile_screen.dart';
 import 'settings_screen.dart';
@@ -149,8 +151,16 @@ class MenuScreen extends StatelessWidget {
                     _MenuButton(
                       label: 'SAIR',
                       onTap: () async {
+                        // Envia registros pendentes e tira os dados do aparelho
+                        // (o próximo usuário não vê nem envia dados deste).
+                        await EmotionalEntryStorage.limparDoAparelho();
                         // Encerra a sessão no Firebase e apaga o token local,
                         // depois volta para o Login limpando a pilha de telas.
+                        // Sair do Google também, senão o próximo "Continuar
+                        // com Google" entra direto na mesma conta.
+                        try {
+                          await GoogleSignIn().signOut();
+                        } catch (_) {}
                         await FirebaseAuth.instance.signOut();
                         await SessionManager.limparSessao();
                         if (!context.mounted) return;

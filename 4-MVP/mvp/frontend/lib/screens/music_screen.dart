@@ -1,4 +1,6 @@
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
+import '../src/services/volume_prefs.dart';
 import 'spotify_screen.dart'; // Import da tela do Spotify
 import 'sleepcasts_screen.dart';
 
@@ -19,27 +21,82 @@ class _MusicScreenState extends State<MusicScreen> {
   int _selectedTab = 0; // 0 = Sons, 1 = Músicas
   int? _playingIndex;
 
+  // Player dos sons ambiente: toca o arquivo em loop até o usuário parar
+  final AudioPlayer _player = AudioPlayer();
+  double _volume = VolumePrefs.padrao;
+
+  @override
+  void initState() {
+    super.initState();
+    _player.setReleaseMode(ReleaseMode.loop);
+    _carregarVolume();
+  }
+
+  Future<void> _carregarVolume() async {
+    final volume = await VolumePrefs.carregar();
+    if (!mounted) return;
+    setState(() => _volume = volume);
+    await _player.setVolume(volume);
+  }
+
+  /// Chamado enquanto o usuário arrasta o controle de volume
+  void _mudarVolume(double volume) {
+    setState(() => _volume = volume);
+    _player.setVolume(volume);
+  }
+
+  @override
+  void dispose() {
+    _player.dispose(); // para o som ao sair da tela
+    super.dispose();
+  }
+
+  Future<void> _tocarOuParar(int i) async {
+    if (_playingIndex == i) return _pararSom();
+    setState(() => _playingIndex = i);
+    try {
+      await _player.stop();
+      await _player.play(AssetSource(_sounds[i]['asset'] as String), volume: _volume);
+    } catch (e) {
+      debugPrint('Erro ao tocar som ambiente: $e');
+      if (!mounted) return;
+      setState(() => _playingIndex = null);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Não foi possível tocar o som.')),
+      );
+    }
+  }
+
+  Future<void> _pararSom() async {
+    setState(() => _playingIndex = null);
+    await _player.stop();
+  }
+
   final List<Map<String, dynamic>> _sounds = [
     {
       'title': 'SONS ACÚSTICOS',
+      'asset': 'sons/acustico.mp3',
       'subtitle': 'Guitarra & violão',
       'icon': Icons.music_note_rounded,
       'color': const Color(0xFF8B7355),
     },
     {
       'title': 'SONS DE CHUVA',
+      'asset': 'sons/chuva.mp3',
       'subtitle': 'Chuva suave',
       'icon': Icons.water_drop_rounded,
       'color': const Color(0xFF5C7AAA),
     },
     {
       'title': 'SONS DA NATUREZA',
+      'asset': 'sons/natureza.mp3',
       'subtitle': 'Pássaros & vento',
       'icon': Icons.park_rounded,
       'color': const Color(0xFF6AAA7C),
     },
     {
       'title': 'RUÍDO BRANCO',
+      'asset': 'sons/ruido_branco.mp3',
       'subtitle': 'Concentração',
       'icon': Icons.waves_rounded,
       'color': const Color(0xFF9B8EC4),
@@ -140,7 +197,10 @@ class _MusicScreenState extends State<MusicScreen> {
                     _MiniPlayer(
                       title: _sounds[_playingIndex!]['title'],
                       color: _sounds[_playingIndex!]['color'],
-                      onStop: () => setState(() => _playingIndex = null),
+                      onStop: _pararSom,
+                      volume: _volume,
+                      onVolumeChanged: _mudarVolume,
+                      onVolumeChangeEnd: VolumePrefs.salvar,
                     ),
 
                   const SizedBox(height: 16),
@@ -169,9 +229,7 @@ class _MusicScreenState extends State<MusicScreen> {
           icon: s['icon'],
           color: s['color'],
           isPlaying: isPlaying,
-          onTap: () => setState(() {
-            _playingIndex = isPlaying ? null : i;
-          }),
+          onTap: () => _tocarOuParar(i),
         );
       },
     );
@@ -228,7 +286,7 @@ class _MusicScreenState extends State<MusicScreen> {
               height: 52,
               child: ElevatedButton(
                 onPressed: () {
-                  // Navega para a tela do Spotify que você criou
+                  _pararSom(); // não mistura com a música do Spotify
                   Navigator.push(
                     context,
                     MaterialPageRoute(builder: (_) => const SpotifyScreen()),
@@ -310,6 +368,7 @@ class _MusicScreenState extends State<MusicScreen> {
               height: 52,
               child: ElevatedButton(
                 onPressed: () {
+                  _pararSom(); // o sleepcast tem o próprio áudio
                   Navigator.push(
                     context,
                     MaterialPageRoute(builder: (_) => const SleepcastsScreen()),
@@ -459,35 +518,79 @@ class _MiniPlayer extends StatelessWidget {
   final String title;
   final Color color;
   final VoidCallback onStop;
+  final double volume;
+  final ValueChanged<double> onVolumeChanged;
+  final ValueChanged<double> onVolumeChangeEnd; // salva a escolha
 
-  const _MiniPlayer({required this.title, required this.color, required this.onStop});
+  const _MiniPlayer({
+    required this.title,
+    required this.color,
+    required this.onStop,
+    required this.volume,
+    required this.onVolumeChanged,
+    required this.onVolumeChangeEnd,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
       decoration: BoxDecoration(
         color: color,
         borderRadius: BorderRadius.circular(16),
       ),
-      child: Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.graphic_eq_rounded, color: Colors.white, size: 22),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              title,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
+          Row(
+            children: [
+              const Icon(Icons.graphic_eq_rounded, color: Colors.white, size: 22),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
-            ),
+              GestureDetector(
+                onTap: onStop,
+                child: const Icon(Icons.stop_circle_rounded, color: Colors.white, size: 28),
+              ),
+            ],
           ),
-          GestureDetector(
-            onTap: onStop,
-            child: const Icon(Icons.stop_circle_rounded, color: Colors.white, size: 28),
+          // ── Controle de volume ──
+          Row(
+            children: [
+              Icon(
+                volume == 0 ? Icons.volume_off_rounded : Icons.volume_down_rounded,
+                color: Colors.white,
+                size: 20,
+              ),
+              Expanded(
+                child: SliderTheme(
+                  data: SliderTheme.of(context).copyWith(
+                    activeTrackColor: Colors.white,
+                    inactiveTrackColor: Colors.white38,
+                    thumbColor: Colors.white,
+                    overlayColor: Colors.white24,
+                    trackHeight: 3,
+                  ),
+                  child: Slider(
+                    key: const Key('slider_volume'),
+                    value: volume,
+                    onChanged: onVolumeChanged,
+                    onChangeEnd: onVolumeChangeEnd,
+                    semanticFormatterCallback: (v) => 'Volume ${(v * 100).round()}%',
+                  ),
+                ),
+              ),
+              const Icon(Icons.volume_up_rounded, color: Colors.white, size: 20),
+            ],
           ),
         ],
       ),

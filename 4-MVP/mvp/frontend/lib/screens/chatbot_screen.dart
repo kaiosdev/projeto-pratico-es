@@ -218,6 +218,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
   Future<void> _loadData() async {
     final history = await ChatStorage.loadHistory();
     final style = await ChatStorage.loadStyle();
+    if (!mounted) return;
     setState(() {
       _messages = history;
       _style = style;
@@ -312,6 +313,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
     );
     if (confirmed == true) {
       await ChatStorage.clearHistory();
+      if (!mounted) return;
       setState(() => _messages = []);
     }
   }

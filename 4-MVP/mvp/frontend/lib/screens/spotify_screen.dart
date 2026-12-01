@@ -72,6 +72,7 @@ class _SpotifyScreenState extends State<SpotifyScreen>
         redirectUrl: _redirectUrl,
       );
 
+      if (!mounted) return;
       setState(() {
         _authToken = token;
         _isConnected = true;
@@ -83,7 +84,7 @@ class _SpotifyScreenState extends State<SpotifyScreen>
       _showSnackBar('Erro ao conectar ao Spotify: ${e.toString()}',
           isError: true);
     } finally {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -150,7 +151,7 @@ class _SpotifyScreenState extends State<SpotifyScreen>
     } catch (e) {
       _showSnackBar('Erro ao carregar playlist.', isError: true);
     } finally {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -159,6 +160,7 @@ class _SpotifyScreenState extends State<SpotifyScreen>
   Future<void> _playTrack(String uri) async {
     try {
       await SpotifySdk.play(spotifyUri: uri);
+      if (!mounted) return;
       setState(() {
         _playingUri = uri;
         _isPaused = false;
@@ -175,6 +177,7 @@ class _SpotifyScreenState extends State<SpotifyScreen>
       } else {
         await SpotifySdk.pause();
       }
+      if (!mounted) return;
       setState(() => _isPaused = !_isPaused);
     } catch (e) {
       _showSnackBar('Erro ao controlar reprodução.', isError: true);

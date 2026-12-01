@@ -17,6 +17,46 @@ class PetStatus {
     this.energy = 80,
   });
 
+  static double _limitar(double v) => v.clamp(0.0, 100.0).toDouble();
+
+  // ── Regras do pet (RN11), separadas da tela para poderem ser testadas ──
+
+  /// Queda dos status a cada 30 s
+  void decair() {
+    hunger = _limitar(hunger - 3);
+    happiness = _limitar(happiness - 2);
+    energy = _limitar(energy - 1.5);
+  }
+
+  /// +20 fome e +5 felicidade. Retorna false (e não muda nada) se já está cheio.
+  bool alimentar() {
+    if (hunger >= 100) return false;
+    hunger = _limitar(hunger + 20);
+    happiness = _limitar(happiness + 5);
+    return true;
+  }
+
+  /// +25 energia. Retorna false (e não muda nada) se a energia já está em 100.
+  bool descansar() {
+    if (energy >= 100) return false;
+    energy = _limitar(energy + 25);
+    return true;
+  }
+
+  /// Brincar exige energia mínima de 10
+  bool get podeBrincar => energy >= 10;
+
+  /// Resultado do minijogo: soma felicidade e desconta energia e fome
+  void aplicarResultadoJogo({
+    required double felicidade,
+    required double custoEnergia,
+    required double custoFome,
+  }) {
+    happiness = _limitar(happiness + felicidade);
+    energy = _limitar(energy - custoEnergia);
+    hunger = _limitar(hunger - custoFome);
+  }
+
   // Humor geral do pet (usado para mudar expressão)
   String get mood {
     final avg = (hunger + happiness + energy) / 3;
@@ -106,6 +146,7 @@ class _PetScreenState extends State<PetScreen> with TickerProviderStateMixin {
   Future<void> _loadData() async {
     final prefs = await SharedPreferences.getInstance();
     final status = await PetStatus.load();
+    if (!mounted) return;
     setState(() {
       _status = status;
       _currentRace = prefs.getString('pet_race') ?? 'cat';
@@ -127,11 +168,7 @@ class _PetScreenState extends State<PetScreen> with TickerProviderStateMixin {
   void _startDecayTimer() {
     _decayTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       if (!mounted) return;
-      setState(() {
-        _status.hunger = (_status.hunger - 3).clamp(0, 100);
-        _status.happiness = (_status.happiness - 2).clamp(0, 100);
-        _status.energy = (_status.energy - 1.5).clamp(0, 100);
-      });
+      setState(() => _status.decair());
       _status.save();
     });
   }
@@ -146,7 +183,7 @@ class _PetScreenState extends State<PetScreen> with TickerProviderStateMixin {
   }
 
   void _onStart() async {
-    if (_status.energy < 10) {
+    if (!_status.podeBrincar) {
       // Pet cansado demais para jogar
       _shakeController.forward(from: 0);
       _showSnack('Seu pet está cansado! Deixe ele descansar. 😴');
@@ -161,11 +198,11 @@ class _PetScreenState extends State<PetScreen> with TickerProviderStateMixin {
     );
 
     if (result != null && mounted) {
-      setState(() {
-        _status.happiness = (_status.happiness + result['happiness']!).clamp(0, 100);
-        _status.energy = (_status.energy - result['energyCost']!).clamp(0, 100);
-        _status.hunger = (_status.hunger - result['hungerCost']!).clamp(0, 100);
-      });
+      setState(() => _status.aplicarResultadoJogo(
+            felicidade: result['happiness']!,
+            custoEnergia: result['energyCost']!,
+            custoFome: result['hungerCost']!,
+          ));
       await _saveAll();
 
       _showFireworks();
@@ -194,27 +231,24 @@ class _PetScreenState extends State<PetScreen> with TickerProviderStateMixin {
 
   /// Alimentar o pet
   void _feedPet() {
-    if (_status.hunger >= 100) {
+    var comeu = false;
+    setState(() { comeu = _status.alimentar(); });
+    if (!comeu) {
       _showSnack('Seu pet já está cheio! 🍽️');
       return;
     }
-    setState(() {
-      _status.hunger = (_status.hunger + 20).clamp(0, 100);
-      _status.happiness = (_status.happiness + 5).clamp(0, 100);
-    });
     _saveAll();
     _showSnack('Nhom nhom! Seu pet comeu! 🍖');
   }
 
   /// Descansar o pet
   void _restPet() {
-    if (_status.energy >= 100) {
+    var descansou = false;
+    setState(() { descansou = _status.descansar(); });
+    if (!descansou) {
       _showSnack('Seu pet está cheio de energia! ⚡');
       return;
     }
-    setState(() {
-      _status.energy = (_status.energy + 25).clamp(0, 100);
-    });
     _saveAll();
     _showSnack('Zzz... Seu pet descansou! 💤');
   }

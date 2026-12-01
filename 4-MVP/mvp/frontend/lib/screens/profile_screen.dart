@@ -1,24 +1,94 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import '../src/repositories/usuario_repository.dart';
+import '../src/services/session_manager.dart';
 import 'premium_screen.dart';
+import 'profile_setup_screen.dart';
 
-class ProfileScreen extends StatelessWidget {
+// ─── Tela de Perfil (RF27) ───────────────────────────────────────────────────
+//
+// Mostra os dados do usuário logado: primeiro o que está no aparelho
+// (sessão, Firebase, onboarding e cópia do plano), depois atualiza com
+// GET /usuarios/me (nome, e-mail, plano e data de cadastro no MySQL).
+
+class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
 
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
   static const Color kYellow = Color(0xFFF5B800);
   static const Color kDark = Color(0xFF1C1C1C);
   static const Color kBgTop = Color(0xFFF5F0A0);
   static const Color kBgBottom = Color(0xFFE8E4A0);
 
-  // TODO: substituir por dados reais do Firebase Auth / Firestore
-  static const String _name = 'KEN TAKAKURA';
-  static const String _plan = 'USUÁRIO PREMIUM';
-  static const String _age = '20 ANOS';
-  static const String _job = 'ESTAGIÁRIO';
-  static const String _email = 'vovoturbo@gmail.com';
-  static const String _since = '01/03/2023';
+  String _name = '';
+  String _email = '';
+  String? _fotoUrl;
+  String _apelido = '';
+  String _objetivo = '';
+  DateTime? _membroDesde;
+  PremiumStatus _premium = PremiumStatus();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadData();
+  }
+
+  Future<void> _loadData() async {
+    // 1. Dados do aparelho (aparecem na hora, mesmo sem internet)
+    final nomeSessao = await SessionManager.obterNomeUsuario();
+    final perfilLocal = await ProfileSetupData.load();
+    final premium = await PremiumStatus.load();
+    User? user;
+    try {
+      user = FirebaseAuth.instance.currentUser;
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      _name = nomeSessao ?? user?.displayName ?? '';
+      _email = user?.email ?? '';
+      _fotoUrl = user?.photoURL;
+      _apelido = perfilLocal.apelido;
+      _objetivo = ProfileSetupData.rotuloObjetivo(perfilLocal.objetivo);
+      _premium = premium;
+    });
+
+    // 2. Dados do servidor
+    try {
+      final perfil = await UsuarioRepository().obterPerfil().timeout(const Duration(seconds: 5));
+      final usuario = Map<String, dynamic>.from(perfil['usuario'] as Map);
+      final assinatura = perfil['assinatura'] == null
+          ? null
+          : Map<String, dynamic>.from(perfil['assinatura'] as Map);
+      final premiumServidor = PremiumStatus.fromApi(assinatura);
+      await premiumServidor.save();
+      if (!mounted) return;
+      setState(() {
+        _name = (usuario['nome'] as String?) ?? _name;
+        _email = (usuario['email'] as String?) ?? _email;
+        _membroDesde = DateTime.tryParse('${usuario['criado_em']}')?.toLocal();
+        _premium = premiumServidor;
+      });
+    } catch (_) {
+      // sem conexão: fica com os dados do aparelho
+    }
+  }
+
+  Future<void> _abrir(Widget tela) async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => tela));
+    _loadData(); // o plano ou o apelido podem ter mudado
+  }
+
+  String _formatDate(DateTime d) =>
+      '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
 
   @override
   Widget build(BuildContext context) {
+    final temFoto = _fotoUrl != null && _fotoUrl!.isNotEmpty;
     return Scaffold(
       body: Column(
         children: [
@@ -84,15 +154,22 @@ class ProfileScreen extends StatelessWidget {
                             color: Colors.grey.shade300,
                           ),
                           child: ClipOval(
-                            child: Icon(
-                              Icons.person,
-                              size: 70,
-                              color: Colors.grey.shade500,
-                            ),
-                            // TODO: trocar por NetworkImage ou FileImage
-                            // child: Image.network(userPhotoUrl, fit: BoxFit.cover),
+                            // Foto da conta Google, quando houver
+                            child: temFoto
+                                ? Image.network(
+                                    _fotoUrl!,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) => Icon(Icons.person,
+                                        size: 70, color: Colors.grey.shade500),
+                                  )
+                                : Icon(
+                                    Icons.person,
+                                    size: 70,
+                                    color: Colors.grey.shade500,
+                                  ),
                           ),
                         ),
+                        if (_premium.isPremium)
                         Positioned(
                           bottom: 4,
                           right: 4,
@@ -117,7 +194,7 @@ class ProfileScreen extends StatelessWidget {
 
                     // ── Nome ──────────────────────────────────────────
                     Text(
-                      _name,
+                      _name.isEmpty ? 'USUÁRIO' : _name.toUpperCase(),
                       style: const TextStyle(
                         color: kDark,
                         fontSize: 28,
@@ -130,7 +207,7 @@ class ProfileScreen extends StatelessWidget {
 
                     // ── Plano ─────────────────────────────────────────
                     Text(
-                      _plan,
+                      _premium.isPremium ? 'USUÁRIO PREMIUM' : 'PLANO PADRÃO',
                       style: TextStyle(
                         color: kDark.withOpacity(0.7),
                         fontSize: 14,
@@ -142,33 +219,44 @@ class ProfileScreen extends StatelessWidget {
                     const SizedBox(height: 28),
 
                     // ── Dados do perfil ───────────────────────────────
-                    _ProfileInfo(label: 'IDADE', value: _age),
-                    const SizedBox(height: 10),
-                    _ProfileInfo(label: 'PROFISSÃO', value: _job),
-                    const SizedBox(height: 10),
-                    _ProfileInfo(label: 'E-MAIL', value: _email),
+                    if (_apelido.isNotEmpty) ...[
+                      _ProfileInfo(label: 'APELIDO', value: _apelido),
+                      const SizedBox(height: 10),
+                    ],
+                    if (_objetivo.isNotEmpty) ...[
+                      _ProfileInfo(label: 'OBJETIVO', value: _objetivo),
+                      const SizedBox(height: 10),
+                    ],
+                    _ProfileInfo(label: 'E-MAIL', value: _email.isEmpty ? '-' : _email),
+                    if (_membroDesde != null) ...[
+                      const SizedBox(height: 10),
+                      _ProfileInfo(label: 'MEMBRO DESDE', value: _formatDate(_membroDesde!)),
+                    ],
 
-                    const SizedBox(height: 28),
-
-                    // ── Premium desde ─────────────────────────────────
-                    Text(
-                      'USUÁRIO PREMIUM ATIVO DESDE:',
-                      style: TextStyle(
-                        color: kDark.withOpacity(0.75),
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.3,
+                    // ── Premium ───────────────────────────────────────
+                    if (_premium.isPremium) ...[
+                      const SizedBox(height: 28),
+                      Text(
+                        'PREMIUM ATIVO DESDE:',
+                        style: TextStyle(
+                          color: kDark.withOpacity(0.75),
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.3,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      _since,
-                      style: const TextStyle(
-                        color: kDark,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
+                      const SizedBox(height: 4),
+                      Text(
+                        _premium.subscribedAt != null
+                            ? '${_formatDate(_premium.subscribedAt!)} · ${_premium.daysLeft} dias restantes'
+                            : '-',
+                        style: const TextStyle(
+                          color: kDark,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                    ),
+                    ],
 
                     const SizedBox(height: 40),
 
@@ -177,9 +265,7 @@ class ProfileScreen extends StatelessWidget {
                       width: double.infinity,
                       height: 48,
                       child: ElevatedButton(
-                        onPressed: () {
-                          // TODO: navegar para tela de edição de perfil
-                        },
+                        onPressed: () => _abrir(const ProfileSetupScreen(editando: true)),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: kYellow,
                           foregroundColor: Colors.white,
@@ -207,15 +293,11 @@ class ProfileScreen extends StatelessWidget {
                       width: double.infinity,
                       height: 48,
                       child: OutlinedButton.icon(
-                        onPressed: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                              builder: (_) => const PremiumScreen()),
-                        ),
+                        onPressed: () => _abrir(const PremiumScreen()),
                         icon: const Icon(Icons.workspace_premium_rounded,
                             color: Color(0xFFD4A017)),
-                        label: const Text(
-                          'SEJA PREMIUM',
+                        label: Text(
+                          _premium.isPremium ? 'MEU PLANO PREMIUM' : 'SEJA PREMIUM',
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w800,
