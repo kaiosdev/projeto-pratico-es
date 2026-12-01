@@ -1,6 +1,6 @@
 @startuml
 !include style.iuml
-title Diagrama de Classes 3 — App Flutter: modelos de domínio persistidos localmente (lib/screens) — parte A
+title Diagrama de Classes 3 — App Flutter: modelos de domínio (lib/screens) — parte A
 hide empty members
 package "Registro emocional (US-06, US-07, US-10)" as P1 {
   class EmotionalEntry {
@@ -18,6 +18,14 @@ package "Registro emocional (US-06, US-07, US-10)" as P1 {
     + {static} loadAll() : Future<List<EmotionalEntry>>
     + {static} add(entry)
     + {static} clearAll()
+    + {static} sincronizar()
+    + {static} idsPendentes() : Set<String>
+    + {static} limparDoAparelho()
+  }
+  class HumorRepository <<API>> {
+    + enviar(registro)  → POST /humor
+    + listar()  → GET /humor
+    + apagarTodos()  → DELETE /humor
   }
   class EmotionalInsights {
     + last7Days / last30Days
@@ -59,7 +67,8 @@ package "Gamificação (US-03, US-12, US-13)" as P2 {
 }
 EmotionalEntryStorage "1" o-- "*" EmotionalEntry
 EmotionalInsights --> "*" EmotionalEntry
+EmotionalEntryStorage ..> HumorRepository : sincroniza
 GamificationStatus "1" *-- "4" Mission
 GamificationStatus ..> BadgeInfo : kBadgeCatalog (5)
-note "Estas classes persistem os dados no dispositivo via\n**SharedPreferences** (save()/load() ou classes *Storage).\nNesta versão não há chamada ao backend para esses dados." as N
+note "Registro emocional: salvo primeiro no aparelho (SharedPreferences, funciona offline)\ne sincronizado com a API (POST/GET/DELETE /humor).\nGamificação e pet: persistidos apenas no aparelho (save()/load())." as N
 @enduml

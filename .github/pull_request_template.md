@@ -16,7 +16,7 @@
 2.
 
 ## Checklist
-- [ ] Branch criada a partir de `development` no padrão `feature/<nome>`
+- [ ] Branch criada a partir de `develop` no padrão `feature/<nome>`
 - [ ] Commits pequenos e semânticos (`:emoji: tipo(escopo): descrição`)
 - [ ] `flutter test` passando
 - [ ] Nenhuma credencial ou arquivo gerado no commit

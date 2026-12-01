@@ -3,64 +3,113 @@
 title Diagrama de Classes 1 — API REST (Node.js + Express), padrão MVC
 hide empty members
 skinparam linetype ortho
-package "src" {
-  class "server.js" as Server <<entrypoint>> {
-    - app : Express
-    - PORT : number = 3000
-    + listen(PORT, "0.0.0.0")
+
+class "server.js" as Server <<entrypoint>> {
+  - app : Express
+  - PORT : number = 3000
+  + listen(PORT, "0.0.0.0")
+  + GET /  → { status: "ok" }
+}
+class authMiddleware <<middleware>> {
+  + verifyFirebaseToken(req, res, next)
+}
+class firebase <<singleton>> {
+  + app : FirebaseApp
+}
+package "routes" {
+  class authRoutes <<Router>> {
+    + POST /auth/sync
+    + POST /auth/send-otp
+    + POST /auth/verify-otp
   }
-  package "routes" {
-    class authRoutes <<Router>> {
-      + POST /auth/sync
-      + POST /auth/verify-otp
-    }
+  class humorRoutes <<Router>> {
+    + POST /humor
+    + GET /humor
+    + DELETE /humor
   }
-  package "middlewares" {
-    class authMiddleware <<middleware>> {
-      + verifyFirebaseToken(req, res, next) : Promise<void>
-    }
-  }
-  package "controllers" <<Controller>> {
-    class authController {
-      + syncUser(req, res) : Promise<Response>
-      + verifyOtp(req, res) : Promise<Response>
-    }
-    class humorController <<não roteado>> {
-      + registrarHumor(req, res) : Promise<Response>
-    }
-  }
-  package "models" <<Model>> {
-    class userModel {
-      + buscarPorFirebaseUid(firebaseUid) : Promise<User>
-      + buscarPorId(id) : Promise<User>
-      + criar({firebaseUid, nome, email}) : Promise<number>
-    }
-  }
-  package "config" {
-    class database <<singleton>> {
-      + pool : mysql.Pool (connectionLimit = 10)
-    }
-    class firebase <<singleton>> {
-      + app : FirebaseApp
-    }
+  class usuarioRoutes <<Router>> {
+    + GET /usuarios/me
+    + PUT /usuarios/me/plano
   }
 }
-entity "users" as users <<tabela MySQL>> {
-  * id : INT <<PK>>
+package "controllers" <<Controller>> {
+  class authController {
+    + syncUser(req, res)
+    + sendOtp(req, res)
+    + verifyOtp(req, res)
+  }
+  class humorController {
+    + registrarHumor(req, res)
+    + listarHumor(req, res)
+    + apagarHumor(req, res)
+    + validarRegistro(corpo) : string?
+  }
+  class usuarioController {
+    + obterPerfil(req, res)
+    + alterarPlano(req, res)
+  }
+}
+class emailService <<service>> {
+  + enviarCodigoVerificacao(email, codigo, validade)
+}
+package "models" <<Model>> {
+  class otpModel {
+    + VALIDADE_MINUTOS = 15
+    + salvar(email, hash)
+    + buscar(email)
+    + registrarTentativaErrada(email)
+    + apagar(email)
+  }
+  class userModel {
+    + buscarPorFirebaseUid(firebaseUid)
+    + buscarPorId(id)
+    + buscarPorEmail(email)
+    + criar({firebaseUid, nome, email})
+    + atualizarFirebaseUid(id, uid)
+  }
+  class humorModel {
+    + criar({usuarioId, clientId, escala, ...})
+    + listarPorUsuario(usuarioId)
+    + apagarTodos(usuarioId)
+  }
+  class assinaturaModel {
+    + DIAS = { mensal: 30, anual: 365 }
+    + buscar(usuarioId)
+    + assinar(usuarioId, tipo)
+    + cancelar(usuarioId)
+  }
+}
+class database <<singleton>> {
+  + pool : mysql.Pool (connectionLimit = 10)
+}
+entity "MySQL 8 — slowdown_db" as mysql <<banco de dados>> {
+  users : id PK, firebase_uid UNIQUE, nome, email UNIQUE, plano, criado_em, atualizado_em
   --
-  firebase_uid : VARCHAR(128) <<UNIQUE>>
-  nome : VARCHAR(120)
-  email : VARCHAR(150) <<UNIQUE>>
-  plano : ENUM('padrao','premium')
-  criado_em : DATETIME
-  atualizado_em : DATETIME
+  registros_emocionais : id PK, usuario_id FK, client_id, escala 1–10, emoji, label, cor_hex, nota, registrado_em
+  --
+  codigos_verificacao : email PK, codigo_hash (SHA-256), expira_em, tentativas, criado_em
+  --
+  assinaturas : usuario_id PK/FK, tipo (mensal | anual), assinado_em, expira_em
 }
-Server --> authRoutes : app.use('/auth')
-authRoutes --> authMiddleware : protege /sync
-authRoutes --> authController
+
+Server --> humorRoutes : app.use('/auth', '/humor', '/usuarios')
+authRoutes --> authMiddleware : protege
+humorRoutes --> authMiddleware
+usuarioRoutes --> authMiddleware
 authMiddleware ..> firebase : getAuth().verifyIdToken()
+authRoutes --> authController
+humorRoutes --> humorController
+usuarioRoutes --> usuarioController
+authController --> emailService
+authController --> otpModel
 authController --> userModel
-humorController ..> database
+humorController --> userModel
+humorController --> humorModel
+usuarioController --> userModel
+usuarioController --> assinaturaModel
+otpModel --> database
 userModel --> database
-database ..> users : SQL
+humorModel --> database
+assinaturaModel --> database
+database ..> mysql : SQL (mysql2)
 @enduml

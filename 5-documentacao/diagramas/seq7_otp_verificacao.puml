@@ -1,0 +1,34 @@
+@startuml
+!include style.iuml
+autonumber
+title Diagrama de Sequência 7 — Conferir o código digitado (UC03)
+actor Usuário as U
+participant "OtpVerificationScreen" as OTP
+participant "AuthService\n(Dio)" as AS
+box "API REST (Node.js + Express)" #FFFDF2
+participant "authMiddleware" as MW
+participant "authController" as AC
+participant "otpModel" as OM
+end box
+database "MySQL\ncodigos_verificacao" as DB
+
+U -> OTP : digita os 6 dígitos e toca VERIFICAR
+OTP -> AS : verificarCodigo(código)
+AS -> MW : POST /auth/verify-otp { codigo }\nBearer <token>
+MW -> AC : verifyOtp()
+AC -> OM : buscar(email)
+OM -> DB : SELECT ... WHERE email = ?
+alt código ativo, no prazo e com menos de 5 erros
+  AC -> AC : compara SHA-256(código digitado)\ncom o hash salvo (timingSafeEqual)
+  alt hash igual
+    AC -> OM : apagar(email)  [código não pode ser reutilizado]
+    AC --> AS : 200 "Código verificado com sucesso!"
+    OTP -> U : abre Onboarding (1º acesso) ou Home
+  else hash diferente
+    AC -> OM : registrarTentativaErrada(email)
+    AC --> AS : 400 "Código de verificação inválido."
+  end
+else sem código, expirado (400) ou 5 erros (429)
+  AC --> AS : mensagem pedindo um novo código
+end
+@enduml
