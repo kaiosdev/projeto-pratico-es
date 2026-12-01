@@ -2,6 +2,27 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.2.0] — 2026-12-01
+Entrega final (TP4): APK, documentação v2.1 e fluxo Git simplificado.
+
+### Adicionado
+- URL da API definida na compilação (`--dart-define=API_BASE_URL`), para o mesmo código servir ao emulador, ao celular físico e ao APK.
+- Regras do R8 para o plugin do Spotify (`android/app/proguard-rules.pro`): sem elas o `flutter build apk --release` falhava com "Missing classes detected while running R8".
+- Documentação do sistema v2.1 (`5-documentacao/documentacao-slowdown-v2.1.pdf`), com a fonte HTML e o script `gerar-pdf.py` no repositório.
+- Diagramas novos: sequência da verificação do código (Diagrama 6) e classes de acesso à API (Diagrama 5); diagramas de cadastro, registro emocional, backend, domínio e arquitetura refeitos para o software final.
+- Guia do MVP com seções "Gerar o APK" e "Roteiro para a apresentação".
+
+### Corrigido
+- `pubspec.lock` e registrantes de plugins sincronizados com as dependências de áudio e de notificação.
+- Testes do US06 (simulam o armazenamento local e usam uma tela de teste mais larga).
+- IP fixo da rede local removido de `3-casos-de-teste`; regra de senha padronizada em 6 caracteres (relatório, código e testes).
+- App Android alinhado ao projeto Firebase `slowdown-app-enga`, o mesmo do backend.
+- `resultado_testes.txt` regenerado com a execução atual.
+
+### Alterado
+- Fluxo Git: `main` e `develop` como branches permanentes; `release` e `development` incorporadas à `main` e removidas.
+- Guia do MVP e documentação atualizados: OTP, humor, perfil, Premium e áudio passam a constar como reais.
+
 ## [1.1.0] — 2026-12-01
 
 ### Adicionado
