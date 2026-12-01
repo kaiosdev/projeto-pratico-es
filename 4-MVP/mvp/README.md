@@ -22,6 +22,8 @@ Guia único do MVP: como o app funciona por baixo dos panos e o passo a passo pa
 - [Pré-requisitos](#pré-requisitos)
 - [Passo a passo — Backend](#passo-a-passo--backend)
 - [Passo a passo — Frontend](#passo-a-passo--frontend)
+- [Gerar o APK](#gerar-o-apk)
+- [Roteiro para a apresentação](#roteiro-para-a-apresentação)
 - [Rodando os testes automatizados](#rodando-os-testes-automatizados)
 - [Práticas de Engenharia de Software aplicadas](#práticas-de-engenharia-de-software-aplicadas)
 - [Segurança: leia antes de subir para o GitHub](#segurança-leia-antes-de-subir-para-o-github)
@@ -76,16 +78,20 @@ O MVP tem bastante coisa clicável, mas nem tudo está conectado a um backend re
 **Funciona de ponta a ponta (frontend ↔ backend/Firebase real):**
 - Cadastro e login por e-mail/senha (Firebase Auth)
 - Login com Google
-- Sincronização do usuário com o MySQL (`/auth/sync`)
+- Sincronização do usuário com o MySQL (`POST /auth/sync`)
 - Recuperação de senha por e-mail (Firebase Auth)
-- Registro de humor diário, histórico e termômetro emocional (persistidos localmente no dispositivo via `shared_preferences` — ainda não vão para o MySQL, ver seção seguinte)
+- Verificação do cadastro por código (OTP): `POST /auth/send-otp` gera um código aleatório de 6 dígitos (só o hash SHA-256 fica no banco), válido por 15 minutos, com limite de 5 tentativas e de 1 reenvio por minuto. Sem SMTP configurado no `.env`, o código aparece no terminal da API (modo desenvolvimento)
+- Registro de humor diário: salvo no aparelho (funciona offline) e sincronizado com o MySQL (`/humor`); histórico e termômetro emocional
+- Perfil e plano Premium do usuário logado, via API (`GET /usuarios/me`, `PUT /usuarios/me/plano`)
+- Sons ambiente e sleepcasts com áudio real (`audioplayers`), com controle de volume
+- Lembrete diário local (`flutter_local_notifications`) no horário escolhido
 
 **Simulado / com dados de exemplo (funciona na tela, mas não é real ainda):**
-- Verificação de código por e-mail (OTP): aceita sempre `123456`, não existe envio de e-mail nem tabela no banco
 - Chatbot de apoio emocional: respostas geradas por regras locais, sem IA de verdade
-- Integração com Apple Health / Google Health Connect: precisa de configuração nativa adicional (ver comentários em `frontend/lib/screens/health_service.dart`)
-- Sleepcasts/áudio de meditação: player simulado, sem arquivos de áudio reais
-- Assinatura Premium, notificações push, modo offline com downloads reais: guardam apenas o *estado* localmente, sem a integração real por trás
+- Leitura de BPM: valor simulado (a integração com Apple Health / Health Connect está desativada em `frontend/lib/screens/health_service.dart`)
+- Assinatura Premium: sem cobrança real (sem gateway de pagamento)
+- Notificações push (Firebase Cloud Messaging) e downloads offline reais: guardam apenas o *estado* localmente
+- Relatório (meditação e BPM com dados de exemplo) e comunidade (dados locais)
 
 Cada uma dessas telas tem um comentário no topo do arquivo explicando exatamente o que falta para se tornar real — é o primeiro lugar para olhar antes de implementar a versão completa de qualquer uma delas.
 
@@ -180,19 +186,45 @@ Instale antes de começar:
 
 3. **Aponte o app para o backend**
 
-   Em `lib/src/services/api_config.dart`, ajuste `baseUrl` conforme onde você for testar:
+   A URL da API é definida na hora de rodar ou gerar o APK, sem editar código, pelo parâmetro `API_BASE_URL` (padrão: `http://10.0.2.2:3000`, que serve ao emulador Android):
 
-   | Ambiente | `baseUrl` |
+   | Ambiente | Como rodar |
    | --- | --- |
-   | Emulador Android | `http://10.0.2.2:3000` (já é o padrão) |
-   | Chrome / desktop | `http://localhost:3000` |
-   | Celular físico na mesma rede | `http://<IP-da-sua-máquina>:3000` |
+   | Emulador Android | `flutter run` (sem parâmetro) |
+   | Chrome | `flutter run -d chrome --dart-define=API_BASE_URL=http://127.0.0.1:3000` |
+   | Celular físico na mesma rede Wi-Fi | `flutter run --dart-define=API_BASE_URL=http://<IP-da-sua-máquina>:3000` |
 
 4. **Rode o app**
    ```bash
    flutter run
    ```
    Com o backend já rodando (passo anterior), o cadastro e o login devem funcionar de ponta a ponta.
+
+## Gerar o APK
+
+Com o Flutter e o Android SDK instalados (`flutter doctor` sem erros no item Android):
+
+```bash
+cd 4-MVP/mvp/frontend
+flutter build apk --release --dart-define=API_BASE_URL=http://<IP-da-sua-máquina>:3000
+```
+
+O arquivo sai em `frontend/build/app/outputs/flutter-apk/app-release.apk`. Para instalar no celular, copie o arquivo ou use `adb install -r app-release.apk`. Para gerar só para celulares atuais (arquivo menor, usa menos disco), acrescente `--target-platform android-arm64`.
+
+Pontos de atenção:
+
+- **O IP fica dentro do APK.** Se o IP da máquina do backend mudar (outra rede Wi-Fi), gere o APK de novo com o IP novo.
+- **Celular e computador na mesma rede Wi-Fi**, e o Firewall do Windows precisa liberar a porta 3000 para o Node.js. Teste no navegador do celular: `http://<IP>:3000/` deve responder `{"status":"ok","app":"SlowDown API"}`.
+- **Login com Google no APK:** o APK de release é assinado com a chave de debug da máquina que o gerou. O SHA-1 dessa chave precisa estar cadastrado no app Android do Firebase (Configurações do projeto → Seus apps → Impressões digitais). Para ver o SHA-1: `keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android`.
+- Precisa de espaço livre em disco (o Gradle baixa e gera centenas de MB). Erro "Espaço insuficiente no disco" = liberar espaço e repetir.
+
+## Roteiro para a apresentação
+
+1. Suba o MySQL e confira que a porta 3000 está livre (`netstat -ano | findstr :3000`). **Feche outros projetos que usem a porta 3000** (por exemplo, outro servidor Node); se necessário, mude `PORT` no `backend/.env` e use a mesma porta no `API_BASE_URL`.
+2. No backend: `npm install` (só na primeira vez) e `npm start`. O terminal deve mostrar `Servidor SlowDown rodando na porta 3000`.
+3. Mantenha esse terminal visível: sem SMTP configurado, **o código de verificação do cadastro aparece nele** (`[OTP] ... Código para ...: 123456`).
+4. Instale o APK (ou rode `flutter run`) e faça o roteiro: cadastro → código → onboarding → Home; sair; entrar com e-mail/senha; entrar com Google; registrar humor; abrir o histórico; Premium; sons.
+5. Para mostrar os dados no banco: `SELECT id, nome, email, plano FROM users;` e `SELECT * FROM registros_emocionais;`.
 
 ## Rodando os testes automatizados
 
@@ -264,6 +296,10 @@ Se você ainda não fez isso:
 
 | Sintoma | Causa provável | Solução |
 | --- | --- | --- |
+| O app não conecta, mas `http://localhost:3000` abre outra página | Outro programa usa a porta 3000 (o `localhost` pode apontar para ele, por IPv6) | Feche o outro programa ou troque a `PORT` do backend; teste com `http://127.0.0.1:3000/` |
+| Login com Google falha com `ApiException: 10` | O SHA-1 da chave que assinou o app não está no Firebase | Cadastre o SHA-1 (ver "Gerar o APK") |
+| `flutter build apk` termina com "Espaço insuficiente no disco" | Disco cheio | Libere espaço (cache do Gradle, emuladores antigos) e rode de novo |
+| O código de verificação não chega por e-mail | SMTP não configurado no `.env` | Veja o código no terminal da API, ou preencha `SMTP_*` no `.env` |
 | "Não foi possível conectar ao servidor" no app | Backend não está rodando, ou `baseUrl` errado | Confirme que `npm run dev` está ativo e que o `baseUrl` bate com o ambiente (tabela acima) |
 | Erro de CORS no navegador | Não deveria acontecer — o backend libera todas as origens por padrão | Confirme que está batendo na porta certa (padrão `3000`) |
 | `Cannot find module '../config/db'` ou erro parecido ao rodar o backend | Algum arquivo aponta para um módulo com nome diferente do real | Já corrigido nesta versão; se acontecer de novo, confira se o nome do `require(...)` bate com o arquivo em `src/config/` |
@@ -275,11 +311,11 @@ Se você ainda não fez isso:
 Lista de continuação, em ordem sugerida de prioridade:
 
 1. **Rotacionar a credencial do Firebase exposta** (ver seção de Segurança) — item de segurança, não de funcionalidade, mas é o mais urgente.
-2. **OTP real**: criar uma tabela para códigos de verificação, gerar/enviar o código por e-mail (ex.: com Nodemailer ou um serviço como SendGrid) e trocar o `if (codigo === '123456')` fixo em `authController.js` por uma consulta real.
-3. **Persistir o registro emocional no backend**: hoje fica só no dispositivo (`shared_preferences`). Existe um esqueleto em `backend/src/controllers/humorController.js` que precisa de uma tabela `registros_emocionais` no banco e de ser registrado em uma rota.
-4. **Chatbot com IA real**: trocar o motor de respostas local por uma chamada a um endpoint do próprio backend (que guarda a chave de API em segredo e repassa para o provedor de IA escolhido).
-5. **Integração de saúde (BPM/passos)**: o arquivo `frontend/lib/screens/health_service.dart` já contém a implementação, mas está **comentado/desativado**, pois depende do pacote `health` e de configuração nativa (Android: Health Connect + `FlutterFragmentActivity`; iOS: capability HealthKit). O passo a passo para ativar está no topo do próprio arquivo. Enquanto isso, o monitor usa BPM simulado.
-6. **Áudio real** para meditações/sleepcasts, usando `just_audio` + `audio_service`.
+2. **Chatbot com IA real**: trocar o motor de respostas local por uma chamada a um endpoint do próprio backend (que guarda a chave de API em segredo e repassa para o provedor de IA escolhido).
+3. **Integração de saúde (BPM/passos)**: o arquivo `frontend/lib/screens/health_service.dart` já contém a implementação, mas está **comentado/desativado**, pois depende do pacote `health` e de configuração nativa (Android: Health Connect + `FlutterFragmentActivity`; iOS: capability HealthKit). O passo a passo para ativar está no topo do próprio arquivo. Enquanto isso, o monitor usa BPM simulado.
+4. **Cobrança real do Premium** (gateway de pagamento) e **notificações push** (Firebase Cloud Messaging).
+5. **Registrar os apps web, iOS e macOS no projeto Firebase `slowdown-app-enga`** e rodar `flutterfire configure`; hoje só o app Android está registrado.
+6. Relatório e comunidade com dados reais vindos da API.
 
 ---
 

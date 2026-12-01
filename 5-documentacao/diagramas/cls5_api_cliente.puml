@@ -1,0 +1,82 @@
+@startuml
+!include style.iuml
+title Diagrama de Classes 5 — App Flutter: acesso à API e serviços de apoio (lib/src)
+hide empty members
+
+node "API SlowDown (Express)" as APIS {
+  component "/auth/*   /humor   /usuarios/*" as ROTAS
+}
+class "api_client.dart" as Api <<funções>> {
+  + criarDio() : Dio  [timeouts de 10 s]
+  + dioProvider : Provider<Dio>
+  + mensagemDeErro(erro) : String
+  - _tokenAtual() : renova o ID token do Firebase
+}
+class ApiConfig {
+  + {static} baseUrl : String
+  = --dart-define API_BASE_URL (padrão http://10.0.2.2:3000)
+}
+class SessionManager {
+  + {static} salvarSessao(token, usuarioId, nome)
+  + {static} atualizarToken(token)
+  + {static} obterToken() / obterNomeUsuario()
+  + {static} limparSessao()
+}
+class AuthRepository {
+  + syncUsuario(nome) : Future<UsuarioModel>   → POST /auth/sync
+}
+class HumorRepository {
+  + enviar(registro)  → POST /humor
+  + listar()  → GET /humor
+  + apagarTodos()  → DELETE /humor
+}
+class UsuarioRepository {
+  + obterPerfil()  → GET /usuarios/me
+  + alterarPlano(plano)  → PUT /usuarios/me/plano
+}
+class AuthService {
+  + {static} enviarCodigo()  → POST /auth/send-otp
+  + {static} verificarCodigo(codigo)  → POST /auth/verify-otp
+  + {static} loginComGoogle()  → Google + Firebase + /auth/sync
+  + {static} login() / cadastrar()  [rotas ainda não existem]
+}
+class AuthNotifier <<Riverpod>> {
+  + registar(nome, email, senha)
+  + login(email, senha)
+}
+class EmotionalEntryStorage {
+  + {static} loadAll() / add() / clearAll()
+  + {static} sincronizar()
+}
+class PremiumStatus {
+  + fromApi(assinatura)
+  + save() / load()
+}
+class OtpVerificationScreen <<tela>> {
+  + _enviarCodigo() / _verifyOtp()
+}
+class NotificationService <<flutter_local_notifications>> {
+  + {static} inicializar()
+  + {static} pedirPermissao() : Future<bool>
+  + {static} atualizarLembrete(...)  [lembrete diário local]
+  + {static} enviarTeste()
+  + {static} montarMensagem(categorias) / proximoHorario(horario)
+}
+class VolumePrefs {
+  + {static} carregar() : Future<double>  [padrão 0,8]
+  + {static} salvar(volume)
+}
+
+Api ..> APIS : HTTP/JSON · Bearer <ID token>
+AuthRepository --> Api
+HumorRepository --> Api
+UsuarioRepository --> Api
+AuthService --> Api
+Api --> ApiConfig
+Api --> SessionManager : token
+AuthNotifier --> AuthRepository
+EmotionalEntryStorage --> HumorRepository
+PremiumStatus --> UsuarioRepository
+OtpVerificationScreen --> AuthService
+AuthService ..> SessionManager
+@enduml

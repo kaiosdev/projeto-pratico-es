@@ -75,12 +75,13 @@ O sistema segue o padrão **Model-View-Controller (MVC)** e a modelagem arquitet
 ### 📄 Documentação do Sistema (versão final)
 | Pasta / Arquivo | Descrição |
 | :--- | :--- |
-| [`5-documentacao/documentacao-slowdown-v2.0.pdf`](5-documentacao/documentacao-slowdown-v2.0.pdf) | Documentação atualizada conforme o MVP: requisitos, regras de negócio, UML, arquitetura, padrões de projeto e telas. |
-| [`5-documentacao/diagramas`](5-documentacao/diagramas) | Fontes PlantUML dos diagramas. |
+| [`5-documentacao/documentacao-slowdown-v2.1.pdf`](5-documentacao/documentacao-slowdown-v2.1.pdf) | Documentação atualizada conforme o MVP final: requisitos, regras de negócio, UML, arquitetura, padrões de projeto e telas. |
+| [`5-documentacao/fonte`](5-documentacao/fonte) | Fonte HTML do PDF e script para gerá-lo de novo. |
+| [`5-documentacao/diagramas`](5-documentacao/diagramas) | Fontes PlantUML e imagens dos diagramas. |
 
 ## 🔀 Versionamento
 
-O projeto segue **Git Flow** (`main` ← `release` ← `development` ← `feature/*`), com **commits semânticos** e merges por **Pull Request**. Veja [`CONTRIBUTING.md`](CONTRIBUTING.md) e o [`CHANGELOG.md`](CHANGELOG.md).
+O projeto segue **Git Flow simplificado** (`main` ← `develop` ← `feature/*`), com **commits semânticos** e merges por **Pull Request**. Veja [`CONTRIBUTING.md`](CONTRIBUTING.md) e o [`CHANGELOG.md`](CHANGELOG.md).
 
 ## 👥 Equipe do Projeto
 

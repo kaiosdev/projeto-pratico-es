@@ -2,24 +2,23 @@
 
 Guia de gerência de configuração da equipe. Vale para código **e** documentação.
 
-## 1. Branches (Git Flow)
+## 1. Branches (Git Flow simplificado)
 
 | Branch | Para que serve | Recebe merge de |
 | :--- | :--- | :--- |
-| `main` | Versão entregue. Cada entrega vira uma tag (`v1.0.0`, `v1.1.0`...). | `release` (Pull Request) |
-| `release` | Homologação da próxima entrega. | `development` (Pull Request) |
-| `development` | Integração das funcionalidades em andamento. | `feature/*` (Pull Request) |
+| `main` | Versão entregue. Cada entrega vira uma tag (`v1.0.0`, `v1.2.0`...). | `develop` (Pull Request) |
+| `develop` | Integração das funcionalidades e da documentação em andamento. | `feature/*` (Pull Request) |
 | `feature/<nome>` | Uma mudança isolada. Apague depois do merge. | — |
 
-> A antiga branch `develop` foi substituída por `development`, seguindo o fluxo da disciplina.
+> As branches `release` e `development`, usadas no início da entrega, foram incorporadas à `main` e removidas: o fluxo ficou com duas branches permanentes.
 
-Nunca faça commit direto em `main`, `release` ou `development`, nem edite arquivos pelo site do GitHub nessas branches.
+Nunca faça commit direto em `main` ou `develop`, nem edite arquivos pelo site do GitHub nessas branches.
 
 ## 2. Passo a passo de uma mudança
 
 ```bash
-git checkout development
-git pull origin development
+git checkout develop
+git pull origin develop
 git checkout -b feature/nome-da-mudanca
 
 # ... edite os arquivos ...
@@ -30,9 +29,9 @@ git commit -m ":sparkles: feat(escopo): descrição curta"
 git push -u origin feature/nome-da-mudanca
 ```
 
-Depois, no GitHub: **Compare & pull request** → base `development` → preencha o modelo → aguarde o teste de conflito → **Merge pull request** → **Delete branch**.
+Depois, no GitHub: **Compare & pull request** → base `develop` → preencha o modelo → aguarde o teste de conflito → **Merge pull request** → **Delete branch**.
 
-Para entregar: Pull Request `development → release`, depois `release → main`, e crie a tag:
+Para entregar: Pull Request `develop → main` e crie a tag:
 
 ```bash
 git checkout main && git pull origin main

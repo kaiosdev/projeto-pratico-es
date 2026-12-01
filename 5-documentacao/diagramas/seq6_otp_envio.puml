@@ -1,0 +1,34 @@
+@startuml
+!include style.iuml
+autonumber
+title Diagrama de Sequência 6 — Enviar o código de confirmação por e-mail (UC03)
+actor Usuário as U
+participant "OtpVerificationScreen" as OTP
+participant "AuthService\n(Dio)" as AS
+box "API REST (Node.js + Express)" #FFFDF2
+participant "authMiddleware" as MW
+participant "authController" as AC
+participant "otpModel" as OM
+database "MySQL\ncodigos_verificacao" as DB
+participant "emailService" as ES
+end box
+participant "Servidor SMTP\n(ou terminal da API)" as SMTP
+
+OTP -> AS : initState → enviarCodigo()
+AS -> MW : POST /auth/send-otp\nBearer <token>
+MW -> AC : token válido → sendOtp()
+AC -> OM : buscar(email do token)
+OM -> DB : SELECT ... WHERE email = ?
+alt último envio há menos de 60 s
+  AC --> AS : 429 "Aguarde 1 minuto..."
+else senão
+  AC -> AC : gera código de 6 dígitos\n(crypto.randomInt)
+  AC -> OM : salvar(email, SHA-256(código))
+  OM -> DB : INSERT ... ON DUPLICATE KEY UPDATE\nexpira_em = NOW() + 15 min, tentativas = 0
+  AC -> ES : enviarCodigoVerificacao(email, código)
+  ES -> SMTP : sendMail()  — sem SMTP_HOST: imprime o código no terminal
+  AC --> AS : 200 { expiraEmSegundos: 900 }
+  AS --> OTP : segundos = 900 → contagem regressiva 15:00
+end
+OTP --> U : exibe o campo do código e a contagem regressiva
+@enduml

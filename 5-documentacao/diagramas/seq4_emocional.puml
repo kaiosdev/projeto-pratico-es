@@ -6,15 +6,17 @@ actor Usuário as U
 participant "EmotionalRecordScreen" as ER
 participant "ValidadorRegistroEmocional" as VR
 participant "EmotionalEntryStorage" as ST
-database "SharedPreferences\n(emotional_entries_v1)" as SP
-participant "EmotionalHistoryScreen" as EH
+database "SharedPreferences\n(registros e pendentes)" as SP
+participant "HumorRepository\n(Dio)" as HR
+participant "API /humor\n(Express)" as API
+database "MySQL\nregistros_emocionais" as DB
 
-U -> ER : escolhe escala (1–10), emoji e cor\n(opcionais) e escreve nota
+U -> ER : escolhe escala (1–10), emoji e cor\n(opcionais) e escreve a nota
 U -> ER : toca SALVAR
 ER -> VR : registrarHumor(emoji, escala, cor)
 VR --> ER : ResultadoRegistroHumor
 alt resultado inválido
-  ER --> U : SnackBar com primeiroErro
+  ER --> U : SnackBar com o primeiro erro
 else válido
   ER -> VR : validarNota(nota)
   alt nota com mais de 500 caracteres
@@ -22,13 +24,15 @@ else válido
     ER --> U : SnackBar de erro
   else nota válida
     ER -> ST : add(EmotionalEntry)
-    ST -> SP : getString → lista atual
-    ST -> SP : setString(lista + novo registro)
+    ST -> SP : grava na lista local e em "pendentes"
     ER --> U : exibe confirmação (_saved = true)
-    opt ver histórico
-      U -> EH : abrir histórico
-      EH -> ST : loadAll()
-      ST --> EH : registros (mais recente primeiro)
+    ST -> HR : enviar(registro)  [segundo plano, se logado]
+    HR -> API : POST /humor  (Bearer token)
+    API -> DB : INSERT ... (client_id único por usuário)
+    alt API respondeu 201
+      ST -> SP : remove o registro dos pendentes
+    else sem rede ou erro
+      ST -> SP : mantém em pendentes (reenvio na próxima sincronização)
     end
   end
 end
