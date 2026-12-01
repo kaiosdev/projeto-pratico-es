@@ -96,6 +96,7 @@ class _ReportScreenState extends State<ReportScreen>
 
   Future<void> _loadData() async {
     final entries = await EmotionalEntryStorage.loadAll();
+    if (!mounted) return;
     setState(() {
       _emotionalEntries = entries;
       _isLoading = false;

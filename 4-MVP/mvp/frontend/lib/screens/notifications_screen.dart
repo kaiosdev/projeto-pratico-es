@@ -1,18 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../src/services/notification_service.dart';
 
 // ─── Modelo de Configurações de Notificação ───────────────────────────────────
 //
-// O projeto ainda não tem `flutter_local_notifications` nem
-// `permission_handler` no pubspec.yaml. Este modelo guarda as preferências
-// do usuário localmente (SharedPreferences), no mesmo padrão do
-// PetStatus/PremiumStatus. Ao adicionar essas dependências,
-// a ideia é:
-//   • trocar `_requestSystemPermission()` por uma chamada real do
-//     permission_handler (Permission.notification.request());
-//   • no ponto onde salvamos os horários/categorias, também
-//     agendar/cancelar as notificações locais via flutter_local_notifications.
-// A tela e o fluxo de UI não precisam mudar.
+// As preferências ficam no aparelho (SharedPreferences). Sempre que algo
+// muda, o lembrete diário é reagendado pelo NotificationService
+// (flutter_local_notifications), que pede a permissão real do sistema.
 
 class NotificationCategory {
   final String id;
@@ -48,6 +42,13 @@ class NotificationSettings {
               'premium': true,
             };
 
+  /// Reagenda (ou cancela) o lembrete diário conforme estas preferências
+  Future<void> aplicarLembrete() => NotificationService.atualizarLembrete(
+        ativo: masterEnabled && systemPermissionGranted,
+        horario: reminderTime,
+        categorias: categories,
+      );
+
   Future<void> save() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('notif_master_enabled', masterEnabled);
@@ -57,6 +58,7 @@ class NotificationSettings {
     for (final entry in categories.entries) {
       await prefs.setBool('notif_cat_${entry.key}', entry.value);
     }
+    await aplicarLembrete();
   }
 
   static Future<NotificationSettings> load() async {
@@ -119,6 +121,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   Future<void> _loadData() async {
     final settings = await NotificationSettings.load();
+    if (!mounted) return;
     setState(() {
       _settings = settings;
       _isLoading = false;
@@ -142,39 +145,16 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       final granted = await _requestSystemPermission();
       if (!granted) return;
     }
+    if (!mounted) return;
     setState(() => _settings.masterEnabled = value);
     await _settings.save();
     _showSnack(value ? 'Notificações ativadas 🔔' : 'Notificações desativadas');
   }
 
-  /// Simula o pedido de permissão do sistema. Trocar por
-  /// `Permission.notification.request()` (permission_handler) quando a
-  /// dependência for adicionada.
+  /// Pede a permissão real do sistema (Android 13+ / iOS)
   Future<bool> _requestSystemPermission() async {
-    final granted = await showDialog<bool>(
-      context: context,
-      builder: (_) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Permitir notificações'),
-        content: const Text(
-          'O SlowDown gostaria de enviar notificações para lembretes de '
-          'meditação, missões e registro emocional.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Não permitir'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: kYellow),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Permitir'),
-          ),
-        ],
-      ),
-    );
-
-    final result = granted ?? false;
+    final result = await NotificationService.pedirPermissao();
+    if (!mounted) return result;
     setState(() => _settings.systemPermissionGranted = result);
     await _settings.save();
     if (!result) {
@@ -200,8 +180,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       ),
     );
     if (picked != null) {
+      if (!mounted) return;
       setState(() => _settings.reminderTime = picked);
       await _settings.save();
+      if (!mounted) return;
       _showSnack('Horário atualizado para ${picked.format(context)}');
     }
   }
@@ -300,6 +282,22 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       onTap: categoriesDisabled ? null : _pickTime,
                     ),
                   ),
+
+                  // Para conferir na hora se as notificações estão chegando
+                  if (_settings.masterEnabled && _settings.systemPermissionGranted)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: () async {
+                          await NotificationService.enviarTeste();
+                          if (!mounted) return;
+                          _showSnack('Notificação de teste enviada 🔔');
+                        },
+                        icon: const Icon(Icons.notifications_active_rounded, color: kDark),
+                        label: const Text('Testar notificação agora',
+                            style: TextStyle(color: kDark, fontWeight: FontWeight.w700)),
+                      ),
+                    ),
 
                   const SizedBox(height: 16),
                   const Text(

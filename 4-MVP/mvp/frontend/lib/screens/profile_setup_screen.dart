@@ -23,6 +23,23 @@ class ProfileSetupData {
     await prefs.setBool('perfil_configurado', true);
   }
 
+  /// Apelido e id do objetivo salvos (strings vazias se não configurado)
+  static Future<({String apelido, String objetivo})> load() async {
+    final prefs = await SharedPreferences.getInstance();
+    return (
+      apelido: prefs.getString('perfil_apelido') ?? '',
+      objetivo: prefs.getString('perfil_objetivo') ?? '',
+    );
+  }
+
+  /// Texto do objetivo para exibir (ex.: 'sono' → 'Dormir melhor')
+  static String rotuloObjetivo(String id) {
+    for (final g in _goals) {
+      if (g.id == id) return g.label;
+    }
+    return '';
+  }
+
   static Future<bool> isConfigured() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getBool('perfil_configurado') ?? false;
@@ -47,7 +64,11 @@ const List<_Goal> _goals = [
 // ─── Tela Principal ───────────────────────────────────────────────────────────
 
 class ProfileSetupScreen extends StatefulWidget {
-  const ProfileSetupScreen({super.key});
+  /// true quando aberta pelo botão "Editar perfil": volta para o Perfil
+  /// em vez de ir para a Home.
+  final bool editando;
+
+  const ProfileSetupScreen({super.key, this.editando = false});
 
   @override
   State<ProfileSetupScreen> createState() => _ProfileSetupScreenState();
@@ -64,12 +85,32 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   bool _saving = false;
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.editando) _carregarAtual();
+  }
+
+  // Na edição, já mostra o apelido e o objetivo salvos
+  Future<void> _carregarAtual() async {
+    final atual = await ProfileSetupData.load();
+    if (!mounted) return;
+    setState(() {
+      _apelidoController.text = atual.apelido;
+      _selectedGoal = atual.objetivo.isEmpty ? null : atual.objetivo;
+    });
+  }
+
+  @override
   void dispose() {
     _apelidoController.dispose();
     super.dispose();
   }
 
   Future<void> _goToHome() async {
+    if (widget.editando) {
+      Navigator.of(context).pop(true); // volta para o Perfil
+      return;
+    }
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(builder: (_) => const HomeScreen()),
     );

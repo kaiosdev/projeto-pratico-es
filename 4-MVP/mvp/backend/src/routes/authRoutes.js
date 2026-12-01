@@ -1,16 +1,16 @@
 const express = require('express');
-const { syncUser, verifyOtp } = require('../controllers/authController');
+const { syncUser, sendOtp, verifyOtp } = require('../controllers/authController');
 const verifyFirebaseToken = require('../middlewares/authMiddleware');
 
 const router = express.Router();
 
-// 1. Rota de sincronização (US-16)
-// Mantemos o verifyFirebaseToken aqui, pois só usuários autenticados no Firebase 
-// devem conseguir sincronizar os dados no banco MySQL.
+// 1. Sincronização (US-16): cria o usuário no MySQL no primeiro acesso
 router.post('/sync', verifyFirebaseToken, syncUser);
 
-// 2. Nova rota para OTP (US-16 - Critério de Aceitação 2 e 3)
-// Esta rota é pública pois o usuário ainda está em processo de verificação de cadastro.
-router.post('/verify-otp', verifyOtp);
+// 2. Código de verificação (US-16 / RN04)
+// Protegidas pelo token: logo após o cadastro o usuário já está logado no
+// Firebase, e o e-mail usado é sempre o do token.
+router.post('/send-otp', verifyFirebaseToken, sendOtp);
+router.post('/verify-otp', verifyFirebaseToken, verifyOtp);
 
 module.exports = router;

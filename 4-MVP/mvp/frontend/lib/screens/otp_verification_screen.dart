@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../src/utils/validador_auth.dart'; // Importação corrigida com src
 import '../src/services/auth_service.dart'; // Importação necessária para o AuthService
 import 'home_screen.dart';
 import 'onboarding_screen.dart';
@@ -17,8 +16,10 @@ class OtpVerificationScreen extends StatefulWidget {
 
 class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
   final TextEditingController _otpController = TextEditingController();
-  int _secondsRemaining = 900; 
+  int _secondsRemaining = 900; // RN04: 15 minutos
   Timer? _timer;
+  bool _enviando = false;
+  bool _verificando = false;
 
   static const Color kYellow = Color(0xFFF5B800);
   static const Color kDark = Color(0xFF1C1C1C);
@@ -26,10 +27,32 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
   @override
   void initState() {
     super.initState();
-    _startTimer();
+    // Gera e envia o código assim que a tela aparece
+    WidgetsBinding.instance.addPostFrameCallback((_) => _enviarCodigo());
+  }
+
+  /// Pede um código novo à API e reinicia a contagem regressiva.
+  Future<void> _enviarCodigo() async {
+    setState(() => _enviando = true);
+    final resultado = await AuthService.enviarCodigo();
+    if (!mounted) return;
+    setState(() => _enviando = false);
+
+    if (resultado.sucesso) {
+      setState(() => _secondsRemaining = resultado.segundos);
+      _startTimer();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Código enviado para o seu e-mail.')),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(resultado.mensagem ?? 'Erro ao enviar o código.'), backgroundColor: Colors.red),
+      );
+    }
   }
 
   void _startTimer() {
+    _timer?.cancel(); // evita dois timers ao reenviar o código
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (mounted) {
         if (_secondsRemaining > 0) {
@@ -40,6 +63,11 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
       }
     });
   }
+
+  // Reenviar: se o envio falhou, se o código expirou ou após 1 minuto
+  // (a API recusa reenvios antes disso)
+  bool get _podeReenviar =>
+      !_enviando && (_timer == null || !_timer!.isActive || _secondsRemaining <= 840);
 
   String get _timerText {
     int minutes = _secondsRemaining ~/ 60;
@@ -55,43 +83,32 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
       return;
     }
 
-    final expiraEm = DateTime.now().add(Duration(seconds: _secondsRemaining));
+    // Código e prazo são conferidos pela API (POST /auth/verify-otp)
+    setState(() => _verificando = true);
+    final resultado = await AuthService.verificarCodigo(codigo: _otpController.text);
+    if (!mounted) return;
+    setState(() => _verificando = false);
 
-    final erro = ValidadorAuth.validarCodigoVerificacao(
-      codigoDigitado: _otpController.text,
-      codigoEsperado: "123456", // Mock para teste, substituir por lógica de backend
-      expiraEm: expiraEm,
-    );
-
-    if (erro != null) {
+    if (resultado.sucesso) {
+      _timer?.cancel();
+      // US-14: no primeiro acesso, mostra o onboarding guiado antes da Home.
+      final mostrarOnboarding = await OnboardingGate.shouldShow();
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(erro), backgroundColor: Colors.red),
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => mostrarOnboarding
+              ? const OnboardingScreen()
+              : const HomeScreen(),
+        ),
       );
     } else {
-      bool sucesso = await AuthService.verificarCodigo(
-        email: widget.email, 
-        codigo: _otpController.text
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(resultado.mensagemErro ?? 'Código de verificação inválido.'),
+          backgroundColor: Colors.red,
+        ),
       );
-
-      if (!mounted) return;
-      if (sucesso) {
-        // US-14: no primeiro acesso, mostra o onboarding guiado antes da Home.
-        final mostrarOnboarding = await OnboardingGate.shouldShow();
-        if (!mounted) return;
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(
-            builder: (_) => mostrarOnboarding
-                ? const OnboardingScreen()
-                : const HomeScreen(),
-          ),
-        );
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Código incorreto.'), backgroundColor: Colors.red),
-        );
-      }
     }
   }
 
@@ -131,20 +148,17 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
             Text("Expira em: $_timerText", style: const TextStyle(fontWeight: FontWeight.bold)),
             
             const SizedBox(height: 40),
-            // REMOVIDO "const" DESTE BOTÃO
             ElevatedButton(
-              onPressed: _secondsRemaining > 0 ? _verifyOtp : null,
-              child: const Text("VALIDAR CÓDIGO"),
+              onPressed: _secondsRemaining > 0 && !_verificando ? _verifyOtp : null,
+              child: _verificando
+                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Text("VALIDAR CÓDIGO"),
             ),
-            
-            // REMOVIDO "const" DESTE BOTÃO
+
+            // Liberado depois de 1 minuto (a API limita reenvios) ou quando expira
             TextButton(
-              onPressed: _secondsRemaining == 0 ? () {
-                setState(() => _secondsRemaining = 900);
-                _startTimer();
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Código reenviado!')));
-              } : null,
-              child: const Text("Reenviar código"),
+              onPressed: _podeReenviar ? _enviarCodigo : null,
+              child: Text(_enviando ? "Enviando..." : "Reenviar código"),
             ),
           ],
         ),

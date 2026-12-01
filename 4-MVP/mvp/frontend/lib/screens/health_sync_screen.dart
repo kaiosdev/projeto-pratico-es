@@ -91,6 +91,7 @@ class _HealthSyncScreenState extends State<HealthSyncScreen> {
 
   Future<void> _loadData() async {
     final settings = await HealthSyncSettings.load();
+    if (!mounted) return;
     setState(() {
       _settings = settings;
       _isLoading = false;
@@ -114,6 +115,7 @@ class _HealthSyncScreenState extends State<HealthSyncScreen> {
   Future<void> _connectAppleHealth() async {
     setState(() => _isConnecting = true);
     await Future.delayed(const Duration(milliseconds: 900));
+    if (!mounted) return;
     setState(() {
       _settings.appleHealthConnected = true;
       _settings.lastSyncedAt = DateTime.now();
@@ -127,6 +129,7 @@ class _HealthSyncScreenState extends State<HealthSyncScreen> {
   Future<void> _connectGoogleFit() async {
     setState(() => _isConnecting = true);
     await Future.delayed(const Duration(milliseconds: 900));
+    if (!mounted) return;
     setState(() {
       _settings.googleFitConnected = true;
       _settings.lastSyncedAt = DateTime.now();
@@ -152,6 +155,7 @@ class _HealthSyncScreenState extends State<HealthSyncScreen> {
     if (!_settings.anyConnected) return;
     setState(() => _isConnecting = true);
     await Future.delayed(const Duration(seconds: 1));
+    if (!mounted) return;
     setState(() {
       _settings.lastSyncedAt = DateTime.now();
       _isConnecting = false;

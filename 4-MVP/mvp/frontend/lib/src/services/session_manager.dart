@@ -22,6 +22,12 @@ class SessionManager {
     await prefs.setString(_chaveUsuarioNome, usuarioNome);
   }
 
+  // Troca só o token (o Firebase renova o ID token a cada 1 hora)
+  static Future<void> atualizarToken(String token) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_chaveToken, token);
+  }
+
   // Recupera o token salvo (null se não houver usuário logado)
   static Future<String?> obterToken() async {
     final prefs = await SharedPreferences.getInstance();

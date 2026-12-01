@@ -141,7 +141,8 @@ class GamificationStatus {
   /// Marca uma missão como concluída, soma XP e atualiza sequência/emblemas.
   /// Retorna a lista de ids de emblemas desbloqueados nesta chamada (para
   /// a tela poder exibir um destaque, se quiser).
-  Set<String> completeMission(String missionId) {
+  /// [agora] só é usado nos testes para simular outro dia.
+  Set<String> completeMission(String missionId, {DateTime? agora}) {
     final mission = missions.firstWhere((m) => m.id == missionId);
     if (mission.completed) return {};
 
@@ -151,7 +152,7 @@ class GamificationStatus {
     xp += mission.xpReward;
     totalMissionsCompleted += 1;
 
-    final today = DateTime.now();
+    final today = agora ?? DateTime.now();
     final lastDay = lastCompletionDate;
     if (lastDay == null || !_isSameDay(lastDay, today)) {
       if (lastDay != null && _isYesterday(lastDay, today)) {
@@ -179,9 +180,9 @@ class GamificationStatus {
   /// Reseta as missões diárias (chamar isso uma vez por dia, ex: ao abrir
   /// o app e detectar virada de dia — hoje é feito de forma simples
   /// comparando lastCompletionDate; melhorar com um scheduler se precisar).
-  void resetDailyMissionsIfNeeded() {
+  void resetDailyMissionsIfNeeded({DateTime? agora}) {
     final last = lastCompletionDate;
-    if (last != null && !_isSameDay(last, DateTime.now())) {
+    if (last != null && !_isSameDay(last, agora ?? DateTime.now())) {
       for (final m in missions) {
         m.completed = false;
       }
@@ -259,6 +260,7 @@ class _MissionsScreenState extends State<MissionsScreen> {
 
   Future<void> _loadData() async {
     final status = await GamificationStatus.load();
+    if (!mounted) return;
     setState(() {
       _status = status;
       _isLoading = false;

@@ -1,24 +1,18 @@
 import 'dart:async';
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../src/services/volume_prefs.dart';
 
 // ─── Modelos ───────────────────────────────────────────────────────────────
 //
-// O pubspec.yaml ainda não tem um player de áudio (ex: `just_audio` +
-// `audio_service`, que juntos são o combo padrão para tocar em segundo
-// plano no Flutter) nem arquivos de áudio reais. Este arquivo simula a
-// reprodução com um Timer, só para já entregar toda a experiência de UI
-// (biblioteca, player, temporizador) funcionando.
+// Cada sleepcast toca em loop a sua paisagem sonora
+// (assets/sons/sleep_<id>.mp3, gerada por tool/gerar_sons.py) com o pacote
+// audioplayers. O temporizador de soneca para o áudio ao zerar.
 //
-// Ao integrar áudio real:
-//   • adicionar `just_audio` + `audio_service` ao pubspec.yaml;
-//   • trocar `_SimulatedPlayer` por um AudioPlayer real apontando para URL
-//     ou asset de cada Sleepcast;
-//   • configurar o `audio_service` para permitir tocar com o app
-//     minimizado/tela bloqueada — hoje o Timer simulado é cancelado se
-//     o app for encerrado, então essa parte da funcionalidade de
-//     "segundo plano" só fica completa com essas libs.
-// A tela, a biblioteca e o temporizador não precisam mudar.
+// Ainda não há narração gravada: para adicionar, basta gravar a história,
+// salvar em assets/sons/ e trocar o caminho em `audioAsset`.
+// Tocar com o app minimizado/tela bloqueada exige o `audio_service`.
 
 class Sleepcast {
   final String id;
@@ -36,6 +30,9 @@ class Sleepcast {
     required this.category,
     required this.icon,
   });
+
+  /// Caminho do áudio dentro de assets/ (formato usado pelo audioplayers)
+  String get audioAsset => 'sons/sleep_$id.mp3';
 }
 
 const List<Sleepcast> kSleepcastLibrary = [
@@ -294,8 +291,11 @@ class _SleepcastPlayerScreenState extends State<SleepcastPlayerScreen> {
   static const Color kBg = Color(0xFF14141F);
 
   bool _isPlaying = false;
+  bool _iniciado = false; // o áudio já foi carregado uma vez?
   Duration _elapsed = Duration.zero;
   Timer? _playbackTicker;
+  final AudioPlayer _player = AudioPlayer();
+  double _volume = VolumePrefs.padrao;
 
   SleepTimerOption _timerOption = SleepTimerOption.off;
   Timer? _sleepTimer;
@@ -304,12 +304,22 @@ class _SleepcastPlayerScreenState extends State<SleepcastPlayerScreen> {
   @override
   void initState() {
     super.initState();
+    _player.setReleaseMode(ReleaseMode.loop); // a paisagem sonora repete
     _restoreLastTimerChoice();
+    _carregarVolume();
+  }
+
+  Future<void> _carregarVolume() async {
+    final volume = await VolumePrefs.carregar();
+    if (!mounted) return;
+    setState(() => _volume = volume);
+    await _player.setVolume(volume);
   }
 
   Future<void> _restoreLastTimerChoice() async {
     final prefs = await SharedPreferences.getInstance();
     final saved = prefs.getString('sleepcast_last_timer') ?? SleepTimerOption.off.name;
+    if (!mounted) return;
     setState(() {
       _timerOption = SleepTimerOption.values.firstWhere((t) => t.name == saved,
           orElse: () => SleepTimerOption.off);
@@ -320,14 +330,38 @@ class _SleepcastPlayerScreenState extends State<SleepcastPlayerScreen> {
   void dispose() {
     _playbackTicker?.cancel();
     _sleepTimer?.cancel();
+    _player.dispose(); // para o som ao sair da tela
     super.dispose();
   }
 
-  void _togglePlay() {
-    setState(() => _isPlaying = !_isPlaying);
+  Future<void> _togglePlay() async {
+    final total = Duration(minutes: widget.sleepcast.durationMinutes);
+    setState(() {
+      _isPlaying = !_isPlaying;
+      if (_isPlaying && _elapsed >= total) _elapsed = Duration.zero; // recomeça
+    });
     if (_isPlaying) {
+      try {
+        if (_iniciado) {
+          await _player.resume();
+        } else {
+          await _player.play(AssetSource(widget.sleepcast.audioAsset), volume: _volume);
+          _iniciado = true;
+        }
+      } catch (e) {
+        debugPrint('Erro ao tocar sleepcast: $e');
+        if (!mounted) return;
+        setState(() => _isPlaying = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Não foi possível tocar o áudio.')),
+        );
+        return;
+      }
+      _playbackTicker?.cancel();
       _playbackTicker = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (!mounted) return;
         setState(() => _elapsed += const Duration(seconds: 1));
+        if (_elapsed >= total) _parar(); // chegou ao fim do sleepcast
       });
       // Reinicia o temporizador de soneca se um estiver ativo.
       if (_timerOption != SleepTimerOption.off && _timerRemaining == null) {
@@ -335,7 +369,16 @@ class _SleepcastPlayerScreenState extends State<SleepcastPlayerScreen> {
       }
     } else {
       _playbackTicker?.cancel();
+      await _player.pause();
     }
+  }
+
+  /// Para o áudio e o progresso (fim do sleepcast ou da soneca)
+  void _parar() {
+    _playbackTicker?.cancel();
+    _player.stop();
+    _iniciado = false;
+    if (mounted) setState(() => _isPlaying = false);
   }
 
   void _startSleepTimer(int minutes) {
@@ -343,13 +386,14 @@ class _SleepcastPlayerScreenState extends State<SleepcastPlayerScreen> {
     setState(() => _timerRemaining = Duration(minutes: minutes));
 
     _sleepTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
       if (_timerRemaining == null || _timerRemaining!.inSeconds <= 1) {
         timer.cancel();
-        setState(() {
-          _timerRemaining = null;
-          _isPlaying = false;
-        });
-        _playbackTicker?.cancel();
+        setState(() => _timerRemaining = null);
+        _parar(); // a soneca terminou: desliga o som
         return;
       }
       setState(() => _timerRemaining = _timerRemaining! - const Duration(seconds: 1));
@@ -489,6 +533,31 @@ class _SleepcastPlayerScreenState extends State<SleepcastPlayerScreen> {
                     size: 38,
                   ),
                 ),
+              ),
+
+              const SizedBox(height: 24),
+
+              // Controle de volume
+              Row(
+                children: [
+                  Icon(_volume == 0 ? Icons.volume_off_rounded : Icons.volume_down_rounded,
+                      color: Colors.white54, size: 20),
+                  Expanded(
+                    child: Slider(
+                      key: const Key('slider_volume'),
+                      value: _volume,
+                      activeColor: kYellow,
+                      inactiveColor: Colors.white12,
+                      onChanged: (v) {
+                        setState(() => _volume = v);
+                        _player.setVolume(v);
+                      },
+                      onChangeEnd: VolumePrefs.salvar,
+                      semanticFormatterCallback: (v) => 'Volume ${(v * 100).round()}%',
+                    ),
+                  ),
+                  const Icon(Icons.volume_up_rounded, color: Colors.white54, size: 20),
+                ],
               ),
 
               const Spacer(),

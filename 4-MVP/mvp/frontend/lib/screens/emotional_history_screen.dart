@@ -3,9 +3,10 @@ import 'emotional_entry_storage.dart';
 
 // ─── Tela de Histórico Emocional ────────────────────────────────────────────
 //
-// Lista os registros salvos em EmotionalEntryStorage (SharedPreferences),
-// com resumo estatístico (média, melhor, pior) e opção de limpar o
-// histórico local.
+// Lista os registros salvos em EmotionalEntryStorage, com opção de limpar
+// o histórico. Cada registro mostra um ícone de nuvem: verde = já está no
+// servidor; laranja = salvo só no celular, esperando conexão. Puxar a lista
+// para baixo (ou tocar no aviso) tenta sincronizar na hora.
 
 class EmotionalHistoryScreen extends StatefulWidget {
   const EmotionalHistoryScreen({super.key});
@@ -21,7 +22,9 @@ class _EmotionalHistoryScreenState extends State<EmotionalHistoryScreen> {
   static const Color kBgBottom = Color(0xFFE8E4A0);
 
   List<EmotionalEntry> _entries = [];
+  Set<String> _pendentes = {};
   bool _isLoading = true;
+  bool _sincronizando = false;
 
   @override
   void initState() {
@@ -31,10 +34,34 @@ class _EmotionalHistoryScreenState extends State<EmotionalHistoryScreen> {
 
   Future<void> _loadData() async {
     final entries = await EmotionalEntryStorage.loadAll();
+    final pendentes = await EmotionalEntryStorage.idsPendentes();
+    if (!mounted) return;
     setState(() {
       _entries = entries;
+      _pendentes = pendentes;
       _isLoading = false;
     });
+  }
+
+  /// Tenta enviar agora os registros pendentes e atualiza a lista.
+  Future<void> _sincronizarAgora() async {
+    if (_sincronizando) return;
+    setState(() => _sincronizando = true);
+    var ok = true;
+    try {
+      await EmotionalEntryStorage.sincronizar().timeout(const Duration(seconds: 10));
+    } catch (_) {
+      ok = false;
+    }
+    await _loadData();
+    if (!mounted) return;
+    setState(() => _sincronizando = false);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(ok && _pendentes.isEmpty
+          ? 'Tudo salvo na nuvem ☁️'
+          : 'Sem conexão com o servidor. Os registros continuam salvos no celular.'),
+      behavior: SnackBarBehavior.floating,
+    ));
   }
 
   Future<void> _confirmClearAll() async {
@@ -45,8 +72,8 @@ class _EmotionalHistoryScreenState extends State<EmotionalHistoryScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: const Text('Apagar histórico'),
         content: const Text(
-          'Isso vai apagar todos os seus registros emocionais salvos '
-          'neste aparelho. Essa ação não pode ser desfeita.',
+          'Isso vai apagar todos os seus registros emocionais, '
+          'neste aparelho e na sua conta. Essa ação não pode ser desfeita.',
         ),
         actions: [
           TextButton(
@@ -128,15 +155,66 @@ class _EmotionalHistoryScreenState extends State<EmotionalHistoryScreen> {
                   ? const Center(child: CircularProgressIndicator(color: kYellow))
                   : _entries.isEmpty
                       ? _buildEmptyState()
-                      : ListView.builder(
-                          padding: const EdgeInsets.all(20),
-                          itemCount: _entries.length,
-                          itemBuilder: (context, index) =>
-                              _EntryTile(entry: _entries[index]),
+                      : RefreshIndicator(
+                          color: kYellow,
+                          onRefresh: _sincronizarAgora,
+                          child: ListView.builder(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            padding: const EdgeInsets.all(20),
+                            // posição 0 = aviso de pendentes (quando houver)
+                            itemCount: _entries.length + (_pendentes.isEmpty ? 0 : 1),
+                            itemBuilder: (context, index) {
+                              if (_pendentes.isNotEmpty) {
+                                if (index == 0) return _buildAvisoPendentes();
+                                index--;
+                              }
+                              final entry = _entries[index];
+                              return _EntryTile(
+                                entry: entry,
+                                sincronizado: !_pendentes.contains(entry.id),
+                              );
+                            },
+                          ),
                         ),
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildAvisoPendentes() {
+    final qtd = _pendentes.length;
+    return GestureDetector(
+      onTap: _sincronizarAgora,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: Colors.orange.withOpacity(0.15),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.orange.withOpacity(0.5)),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.cloud_upload_rounded, color: Colors.orange, size: 22),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                qtd == 1
+                    ? '1 registro salvo só no celular. Toque para enviar.'
+                    : '$qtd registros salvos só no celular. Toque para enviar.',
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: kDark),
+              ),
+            ),
+            if (_sincronizando)
+              const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.orange),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -175,7 +253,8 @@ class _EmotionalHistoryScreenState extends State<EmotionalHistoryScreen> {
 
 class _EntryTile extends StatelessWidget {
   final EmotionalEntry entry;
-  const _EntryTile({required this.entry});
+  final bool sincronizado; // true = já está no servidor
+  const _EntryTile({required this.entry, this.sincronizado = true});
 
   static const Color kDark = Color(0xFF1C1C1C);
 
@@ -238,9 +317,24 @@ class _EntryTile extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          Text(
-            entry.relativeDateLabel,
-            style: TextStyle(fontSize: 11, color: kDark.withOpacity(0.4), fontWeight: FontWeight.w600),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                entry.relativeDateLabel,
+                style: TextStyle(fontSize: 11, color: kDark.withOpacity(0.4), fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 4),
+              Tooltip(
+                message: sincronizado ? 'Salvo na nuvem' : 'Salvo só no celular',
+                child: Icon(
+                  sincronizado ? Icons.cloud_done_rounded : Icons.cloud_off_rounded,
+                  size: 16,
+                  color: sincronizado ? const Color(0xFF6AAA7C) : Colors.orange,
+                  semanticLabel: sincronizado ? 'Salvo na nuvem' : 'Salvo só no celular',
+                ),
+              ),
+            ],
           ),
         ],
       ),

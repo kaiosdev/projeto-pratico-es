@@ -153,6 +153,7 @@ class _EmotionalThermometerScreenState extends State<EmotionalThermometerScreen>
 
   Future<void> _loadData() async {
     final entries = await _EmotionalThermometerDataSource.load();
+    if (!mounted) return;
     setState(() {
       _insights = EmotionalInsights(entries);
       _isLoading = false;

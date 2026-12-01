@@ -171,6 +171,7 @@ class _OfflineScreenState extends State<OfflineScreen> {
 
   Future<void> _loadData() async {
     final settings = await OfflineSettings.load();
+    if (!mounted) return;
     setState(() {
       _settings = settings;
       _isLoading = false;
@@ -205,6 +206,7 @@ class _OfflineScreenState extends State<OfflineScreen> {
   Future<void> _syncNow() async {
     setState(() => _isSyncing = true);
     await Future.delayed(const Duration(seconds: 1, milliseconds: 200));
+    if (!mounted) return;
     setState(() {
       _settings.lastSyncedAt = DateTime.now();
       _isSyncing = false;

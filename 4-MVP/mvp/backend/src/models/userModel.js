@@ -30,4 +30,19 @@ async function criar({ firebaseUid, nome, email }) {
   return resultado.insertId;
 }
 
-module.exports = { buscarPorFirebaseUid, buscarPorId, criar };
+// Busca um usuário pelo e-mail
+async function buscarPorEmail(email) {
+  const [linhas] = await pool.query(
+    'SELECT id FROM users WHERE email = ? LIMIT 1',
+    [email]
+  );
+  return linhas[0];
+}
+
+// Vincula um usuário já existente a um novo uid do Firebase
+// (ex.: a conta foi apagada no Firebase e criada de novo com o mesmo e-mail)
+async function atualizarFirebaseUid(id, firebaseUid) {
+  await pool.query('UPDATE users SET firebase_uid = ? WHERE id = ?', [firebaseUid, id]);
+}
+
+module.exports = { buscarPorFirebaseUid, buscarPorId, buscarPorEmail, criar, atualizarFirebaseUid };

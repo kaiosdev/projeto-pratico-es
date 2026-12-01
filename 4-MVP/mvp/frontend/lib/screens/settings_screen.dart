@@ -29,6 +29,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _loadAccessibilityPrefs() async {
     final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
     setState(() {
       _voiceCommandsEnabled = prefs.getBool('a11y_voice_commands') ?? false;
       _largeTextEnabled = prefs.getBool('a11y_large_text') ?? false;
