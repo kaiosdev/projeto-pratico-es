@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>SlowDown — Documentação do Sistema v2.1</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 18mm 16mm;
+    @bottom-left { content: "SlowDown — Documentação do Sistema v2.1"; font: 8pt 'Segoe UI', Arial, sans-serif; color: #777; }
+    @bottom-right { content: counter(page) " / " counter(pages); font: 8pt 'Segoe UI', Arial, sans-serif; color: #777; } }
+  @page wide { size: A4 landscape; margin: 14mm 12mm 16mm 12mm;
+    @bottom-left { content: "SlowDown — Documentação do Sistema v2.1"; font: 8pt 'Segoe UI', Arial, sans-serif; color: #777; }
+    @bottom-right { content: counter(page) " / " counter(pages); font: 8pt 'Segoe UI', Arial, sans-serif; color: #777; } }
+  @page cover { margin: 0; @bottom-left { content: none; } @bottom-right { content: none; } }
+  :root { --y: #F5B800; --d: #1C1C1C; --g: #6b5300; --soft: #FFF8E1; --line: #E0D6AE; }
+  * { box-sizing: border-box; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 10.2pt; line-height: 1.42; color: var(--d); margin: 0; }
+  h1 { font-size: 20pt; margin: 0 0 8pt; padding-bottom: 5pt; border-bottom: 3pt solid var(--y); page-break-after: avoid; }
+  h2 { font-size: 13.5pt; color: var(--g); margin: 16pt 0 6pt; page-break-after: avoid; }
+  h3 { font-size: 11pt; margin: 12pt 0 4pt; page-break-after: avoid; }
+  p { margin: 4pt 0 6pt; text-align: justify; }
+  code { font-family: Consolas, 'Courier New', monospace; font-size: 8.8pt; background: #FFF3C4; padding: 0 2pt; border-radius: 2pt; }
+  pre { font-family: Consolas, 'Courier New', monospace; font-size: 8pt; background: #FBF9F1; border-left: 3pt solid var(--y); padding: 6pt 8pt; white-space: pre-wrap; page-break-inside: avoid; }
+  pre code { background: none; padding: 0; font-size: 8pt; }
+  table { border-collapse: collapse; width: 100%; margin: 6pt 0 10pt; font-size: 8.8pt; }
+  th { background: var(--y); color: var(--d); text-align: left; padding: 4pt 5pt; border: 1pt solid #D9A600; }
+  td { padding: 3.5pt 5pt; border: 1pt solid var(--line); vertical-align: top; }
+  tr:nth-child(even) td { background: #FFFDF5; }
+  tr { page-break-inside: avoid; }
+  thead { display: table-header-group; }
+  .tag { display: inline-block; padding: 0 5pt; border-radius: 8pt; font-size: 7.6pt; font-weight: 700; white-space: nowrap; }
+  .impl { background: #DDF2DD; color: #1E6B2B; }
+  .loc  { background: #DCE8FA; color: #1F4E96; }
+  .par  { background: #FFE2CF; color: #8A3B00; }
+  ul, ol { margin: 3pt 0 6pt; padding-left: 16pt; } li { margin: 1.5pt 0; }
+  .box { background: var(--soft); border: 1pt solid var(--line); border-radius: 5pt; padding: 6pt 9pt; margin: 8pt 0; page-break-inside: avoid; }
+  .page { page-break-before: always; }
+  .wide { page: wide; page-break-before: always; }
+  .wide figure { margin: 0 0 6pt; }
+  figure { margin: 8pt 0; text-align: center; page-break-inside: avoid; }
+  figure img { max-width: 100%; }
+  .wide figure img { max-height: 158mm; }
+  figcaption { font-size: 8.6pt; color: #555; font-style: italic; margin-top: 3pt; }
+  .small { font-size: 8.5pt; color: #555; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7pt; }
+  .grid4 figure { margin: 0 0 6pt; } .grid4 img { max-height: 92mm; border: 1pt solid #ddd; }
+  .cover { page: cover; page-break-after: always; height: 297mm; background: linear-gradient(#F5F0A0, #E8E4A0); position: relative; text-align: center; }
+  .cover .bar { height: 33mm; background: var(--y); }
+  .cover .inst { margin-top: 40mm; font-size: 12pt; color: #333; line-height: 1.6; }
+  .logo { margin: 38mm 0 22mm; font-size: 46pt; font-weight: 800; letter-spacing: 1pt; }
+  .logo span { background: var(--y); color: #fff; padding: 0 9pt; border-radius: 6pt; margin-right: 8pt; }
+  .cover h2 { font-size: 26pt; margin: 0 0 6pt; color: var(--d); }
+  .cover .sub { font-size: 14pt; color: #444; } .cover .ver { margin-top: 12pt; font-size: 10.5pt; color: #6b5300; }
+  .cover .team { margin-top: 30mm; font-size: 11.5pt; line-height: 1.7; }
+  .cover .foot { position: absolute; bottom: 12mm; left: 0; right: 0; font-size: 11.5pt; line-height: 1.7; }
+  .toc ol { list-style: none; padding-left: 0; } .toc ol ol { padding-left: 16pt; font-weight: 400; } .toc > ol > li { font-weight: 700; margin-top: 5pt; }
+</style>
+</head>
+<body>
+
+<!-- ============================ CAPA ============================ -->
+<div class="cover">
+  <div class="bar"></div>
+  <div class="inst">Universidade Federal do Amazonas — UFAM<br>Instituto de Ciências Exatas e Tecnologia — ICET<br>Curso de Sistemas de Informação</div>
+  <div class="logo"><span>SLOW</span>DOWN</div>
+  <h2>Documentação do Sistema</h2>
+  <div class="sub">Aplicativo de apoio ao cuidado contra o burnout ocupacional</div>
+  <div class="ver">Versão 2.1 — documentação atualizada conforme o software entregue (MVP final)</div>
+  <div class="team"><b>Equipe</b><br>Evelly Rebeca · Felipe Rangel Silvestre · Kaio Sobral Moreira<br>Marcelo Barros · Marcos Oliveira · Nádia Leão</div>
+  <div class="foot">Engenharia de Software — Prof. Walter Viana<br>Itacoatiara — AM, dezembro de 2026</div>
+</div>
+
+<!-- ============================ REVISÕES + SUMÁRIO ============================ -->
+<h1>Histórico de revisões</h1>
+<table>
+  <thead><tr><th style="width:8%">Versão</th><th style="width:14%">Data</th><th>Descrição</th><th style="width:18%">Autor</th></tr></thead>
+  <tr><td>1.0</td><td>26/04/2026</td><td>Especificação inicial (Plano de Trabalho, Design Thinking e Backlog — TP1).</td><td>Equipe</td></tr>
+  <tr><td>1.1</td><td>06/2026</td><td>Arquitetura C4, rastreabilidade e casos de teste (TP2 e TP3).</td><td>Equipe</td></tr>
+  <tr><td>2.0</td><td>12/11/2026</td><td>Documentação reescrita a partir do código do MVP (TP4): requisitos, regras de negócio, diagramas UML, arquitetura e padrões de projeto conferidos contra o repositório.</td><td>Felipe Rangel</td></tr>
+  <tr><td>2.1</td><td>01/12/2026</td><td>Documentação atualizada para o software final: código de verificação real enviado por e-mail, registro emocional no MySQL, perfil e Premium pela API, áudio real, lembrete diário, novos diagramas (sequência do código, acesso à API) e fluxo Git simplificado (<code>main</code>, <code>develop</code>, <code>feature/*</code>).</td><td>Kaio Sobral Moreira</td></tr>
+</table>
+
+<h1 style="margin-top:16pt">Sumário</h1>
+<div class="toc"><ol>
+  <li>1. Introdução<ol><li>1.1. Descrição Geral do Sistema</li><li>1.2. Descrição dos Usuários</li></ol></li>
+  <li>2. Requisitos Gerais do Sistema<ol><li>2.1. Requisitos Funcionais</li><li>2.2. Requisitos Não-Funcionais</li><li>2.3. Regras de Negócio</li></ol></li>
+  <li>3. Diagramas UML<ol><li>3.1. Diagramas de Casos de Uso</li><li>3.2. Especificação dos Casos de Uso</li><li>3.3. Diagramas de Sequência</li><li>3.4. Diagramas de Atividades</li><li>3.5. Diagrama de Classes</li></ol></li>
+  <li>4. Arquitetura</li>
+  <li>5. Padrões de Projeto</li>
+  <li>6. Prototipação das Telas</li>
+  <li>A. Apêndice A — Gerência de configuração e versionamento</li>
+</ol></div>
+<div class="box"><b>Como ler este documento.</b> Todo requisito, regra e diagrama aponta para o arquivo do repositório onde está implementado (caminhos relativos a <code>4-MVP/mvp/</code>). Quando uma funcionalidade ainda é simulada no MVP, isso está dito explicitamente, para que a documentação corresponda ao software apresentado. Os diagramas têm o código-fonte em PlantUML na pasta <code>5-documentacao/diagramas/</code>.</div>
+
+<!-- ============================ 1. INTRODUÇÃO ============================ -->
+<h1 class="page">1. Introdução</h1>
+<h2>1.1. Descrição Geral do Sistema</h2>
+<p>O <b>SlowDown</b> é um aplicativo móvel de prevenção ao burnout ocupacional, fenômeno reconhecido pela OMS desde 2019. Ele reúne, em um só lugar, ferramentas de autocuidado que o trabalhador pode usar em pausas curtas: registro diário do estado emocional, termômetro emocional com sugestões, monitoramento da frequência cardíaca, meditações guiadas, sons relaxantes, um assistente de apoio por chat e uma camada de gamificação (pet virtual, missões diárias com XP e emblemas, minijogos) que transforma o cuidado em hábito.</p>
+<p>O sistema é composto por duas aplicações que conversam por HTTP/JSON:</p>
+<ul>
+  <li><b>Aplicativo móvel</b> em Flutter (pasta <code>frontend/</code>), com foco em Android. Contém 42 telas e guarda localmente (SharedPreferences) os dados de uso do dia a dia, o que permite usar a maior parte das funções sem internet. O registro emocional é salvo primeiro no aparelho e sincronizado com o servidor quando há conexão.</li>
+  <li><b>API REST</b> em Node.js + Express (pasta <code>backend/</code>), organizada em MVC, que valida o token do usuário no Firebase e mantém no MySQL o cadastro do usuário, os registros emocionais, a assinatura Premium e os códigos de verificação.</li>
+</ul>
+<p>A autenticação (e-mail/senha, Google e recuperação de senha) é feita pelo <b>Firebase Authentication</b>; o MySQL guarda apenas os dados do usuário dentro do app (id interno, nome, e-mail e plano) e os dados de negócio descritos acima.</p>
+
+<h3>Escopo do MVP entregue</h3>
+<p>O quadro abaixo resume o que funciona de ponta a ponta e o que, nesta versão, ainda é simulado na interface. A mesma classificação é usada na tabela de requisitos (seção 2.1).</p>
+<table>
+  <thead><tr><th style="width:22%">Situação</th><th>Funcionalidades</th></tr></thead>
+  <tr><td><span class="tag impl">Implementado</span></td><td>Cadastro e login por e-mail/senha; login com Google; recuperação de senha; sincronização do usuário com o MySQL (<code>POST /auth/sync</code>); <b>verificação do cadastro por código de 6 dígitos enviado por e-mail</b> (<code>/auth/send-otp</code> e <code>/auth/verify-otp</code>); logout; <b>registro emocional salvo no aparelho e sincronizado com o MySQL</b> (<code>/humor</code>), histórico e termômetro; <b>perfil e plano Premium pela API</b> (<code>/usuarios</code>); integração com o Spotify (requer o app Spotify instalado); meditação guiada com temporizador e respiração; <b>sons ambiente e sleepcasts com áudio real</b>; minijogos.</td></tr>
+  <tr><td><span class="tag loc">Implementado (dados locais)</span></td><td>Pet virtual e personalização; missões, XP, nível e emblemas; onboarding e perfil inicial; preferências de acessibilidade e modo offline; <b>lembrete diário agendado no aparelho</b> (permissão, horário e categorias).</td></tr>
+  <tr><td><span class="tag par">Parcial / simulado</span></td><td>Leitura de BPM (valor simulado); assistente de apoio (respostas por regras locais, sem IA); assinatura Premium sem cobrança (sem gateway de pagamento); conexão com Apple Health/Google Fit (código preparado e desativado), notificações push (apenas o lembrete local existe) e downloads offline (apenas estado salvo); relatório (dados de exemplo para meditação/BPM); comunidade (dados locais); comandos de voz (apenas a preferência é salva).</td></tr>
+</table>
+<p class="small">Fora do escopo: o app não substitui diagnóstico ou tratamento clínico e não terá versão web completa (Plano de Trabalho, seção 2.1.2).</p>
+
+<h2>1.2. Descrição dos Usuários</h2>
+<p>O sistema tem um único tipo de usuário humano, diferenciado pelo estado de autenticação e pelo plano. Não há perfil de administrador nesta versão.</p>
+<table>
+  <thead><tr><th style="width:20%">Usuário</th><th style="width:36%">Descrição</th><th>O que pode fazer</th></tr></thead>
+  <tr><td><b>Visitante</b></td><td>Pessoa que abriu o app e ainda não entrou na conta.</td><td>Configurar a acessibilidade inicial, cadastrar-se, entrar (e-mail/senha ou Google) e recuperar a senha.</td></tr>
+  <tr><td><b>Usuário autenticado — plano padrão</b></td><td>Usuário com conta no Firebase sincronizada no MySQL (<code>users.plano = 'padrao'</code>, valor padrão).</td><td>Todas as funcionalidades do app: monitoramento emocional, meditação, sons, pet, missões, jogos, assistente, configurações.</td></tr>
+  <tr><td><b>Usuário Premium</b></td><td>Usuário que ativou um plano mensal ou anual na tela Premium.</td><td>As mesmas funções; a tela mostra o plano ativo e os dias restantes. O plano é salvo no servidor (tabela <code>assinaturas</code>) e não há cobrança real no MVP.</td></tr>
+</table>
+<p>Os usuários foram caracterizados no Design Thinking por três personas, que continuam orientando as prioridades:</p>
+<table>
+  <thead><tr><th style="width:22%">Persona</th><th style="width:34%">Perfil</th><th>Necessidades atendidas no app</th></tr></thead>
+  <tr><td><b>Geilson Alves</b> (Premium)</td><td>Trabalhador de campo, esforço físico, conectividade instável.</td><td>Meditação curta (US-01), dados salvos no aparelho para uso sem rede (US-19), Spotify (US-02), registro emocional (US-06).</td></tr>
+  <tr><td><b>Arleson Mota</b> (Padrão)</td><td>Gestor de equipe sob pressão por resultados.</td><td>Monitoramento de BPM (US-04), relatório (US-10), comunidade/pessoa próxima (US-11).</td></tr>
+  <tr><td><b>Ana Beatriz Lemos</b> (Acessibilidade)</td><td>Profissional de tecnologia com alta carga mental e dificuldade de desconectar.</td><td>Acessibilidade e voz (US-05), pet e missões (US-03, US-13), assistente (US-08), notificações (US-15).</td></tr>
+</table>
+
+<!-- ============================ 2. REQUISITOS ============================ -->
+<h1 class="page">2. Requisitos Gerais do Sistema</h1>
+<h2>2.1. Requisitos Funcionais</h2>
+<p>Cada requisito foi derivado de uma História de Usuário (US) do Backlog do Produto e conferido no código. A coluna <i>Situação</i> informa o grau de implementação no MVP.</p>
+<table>
+  <thead><tr><th style="width:6%">ID</th><th style="width:38%">Requisito</th><th style="width:7%">US</th><th style="width:17%">Situação</th><th>Evidência no código</th></tr></thead>
+  <tr><td>RF01</td><td>Exibir, na abertura, a configuração de acessibilidade com opção de comandos de voz antes do login.</td><td>US-05</td><td><span class="tag par">Parcial / simulado</span></td><td><code>accessibility_screen.dart</code></td></tr>
+  <tr><td>RF02</td><td>Cadastrar conta com nome, e-mail, senha, confirmação de senha e aceite dos Termos de Uso.</td><td>US-16</td><td><span class="tag impl">Implementado</span></td><td><code>register_screen.dart</code>, <code>AuthNotifier.registar()</code></td></tr>
+  <tr><td>RF03</td><td>Enviar por e-mail e verificar o código de confirmação de 6 dígitos, válido por 15 minutos, com contagem regressiva, limite de 5 tentativas e reenvio após 1 minuto.</td><td>US-16</td><td><span class="tag impl">Implementado</span></td><td><code>otp_verification_screen.dart</code>, <code>POST /auth/send-otp</code>, <code>POST /auth/verify-otp</code>, <code>otpModel.js</code>, <code>emailService.js</code></td></tr>
+  <tr><td>RF04</td><td>Autenticar o usuário com e-mail e senha.</td><td>US-16</td><td><span class="tag impl">Implementado</span></td><td><code>login_screen.dart</code>, <code>AuthNotifier.login()</code></td></tr>
+  <tr><td>RF05</td><td>Autenticar ou cadastrar o usuário com a conta Google.</td><td>US-16</td><td><span class="tag impl">Implementado</span></td><td><code>AuthService.loginComGoogle()</code></td></tr>
+  <tr><td>RF06</td><td>Enviar link de redefinição de senha para o e-mail informado.</td><td>US-16</td><td><span class="tag impl">Implementado</span></td><td><code>forgot_password_screen.dart</code></td></tr>
+  <tr><td>RF07</td><td>Sincronizar o usuário autenticado com o banco: criar no primeiro acesso e devolver os dados nos acessos seguintes.</td><td>US-16</td><td><span class="tag impl">Implementado</span></td><td><code>POST /auth/sync</code>, <code>authController.js</code>, <code>userModel.js</code></td></tr>
+  <tr><td>RF08</td><td>Manter a sessão (token, id e nome) no dispositivo e encerrá-la ao sair (Firebase, conta Google e registros locais do usuário).</td><td>US-16</td><td><span class="tag impl">Implementado</span></td><td><code>session_manager.dart</code>, <code>menu_screen.dart</code></td></tr>
+  <tr><td>RF09</td><td>Apresentar onboarding guiado no primeiro acesso e configurar perfil inicial (apelido e objetivo).</td><td>US-14</td><td><span class="tag loc">Implementado (dados locais)</span></td><td><code>onboarding_screen.dart</code>, <code>profile_setup_screen.dart</code></td></tr>
+  <tr><td>RF10</td><td>Registrar o estado emocional do dia (escala 1–10, emoji, cor e nota), salvo no aparelho e sincronizado com o servidor.</td><td>US-06</td><td><span class="tag impl">Implementado</span></td><td><code>emotional_record_screen.dart</code>, <code>emotional_entry_storage.dart</code>, <code>POST /humor</code></td></tr>
+  <tr><td>RF11</td><td>Listar o histórico emocional com média, melhor e pior registro, indicar quais registros já estão no servidor e permitir limpá-lo.</td><td>US-06, US-10</td><td><span class="tag impl">Implementado</span></td><td><code>emotional_history_screen.dart</code>, <code>GET /humor</code>, <code>DELETE /humor</code></td></tr>
+  <tr><td>RF12</td><td>Exibir termômetro emocional: média e tendência semanal, gráficos de 7 e 30 dias e sugestões (com dados de exemplo enquanto não houver registros).</td><td>US-07</td><td><span class="tag impl">Implementado</span></td><td><code>emotional_thermometer_screen.dart</code> (<code>EmotionalInsights</code>)</td></tr>
+  <tr><td>RF13</td><td>Monitorar a frequência cardíaca, classificá-la (abaixo do normal, normal, elevada) e mostrar o histórico semanal.</td><td>US-04</td><td><span class="tag par">Parcial / simulado</span></td><td><code>monitor_screen.dart</code>, <code>validador_bpm.dart</code></td></tr>
+  <tr><td>RF14</td><td>Exibir relatório de bem-estar por semana ou mês (humor, meditação e BPM).</td><td>US-10</td><td><span class="tag par">Parcial / simulado</span></td><td><code>report_screen.dart</code></td></tr>
+  <tr><td>RF15</td><td>Conversar com um assistente de apoio com três estilos de resposta e encaminhar para o CVV em mensagens de risco.</td><td>US-08</td><td><span class="tag par">Parcial / simulado</span></td><td><code>chatbot_screen.dart</code></td></tr>
+  <tr><td>RF16</td><td>Listar e executar sessões de meditação guiada com temporizador e instruções de respiração.</td><td>US-01</td><td><span class="tag impl">Implementado</span></td><td><code>meditation_screen.dart</code>, <code>meditation_session_screen.dart</code></td></tr>
+  <tr><td>RF17</td><td>Reproduzir sons ambiente e sleepcasts com áudio real, controle de volume e temporizador de sono.</td><td>US-18</td><td><span class="tag impl">Implementado</span></td><td><code>music_screen.dart</code>, <code>sleepcasts_screen.dart</code>, <code>volume_prefs.dart</code>, <code>assets/sons/</code></td></tr>
+  <tr><td>RF18</td><td>Conectar ao Spotify e controlar a reprodução (tocar, pausar, avançar).</td><td>US-02</td><td><span class="tag impl">Implementado</span></td><td><code>spotify_screen.dart</code></td></tr>
+  <tr><td>RF19</td><td>Gerenciar conteúdo offline: itens baixados, espaço ocupado, download só por Wi-Fi e sincronização automática.</td><td>US-02, US-19</td><td><span class="tag par">Parcial / simulado</span></td><td><code>offline_screen.dart</code></td></tr>
+  <tr><td>RF20</td><td>Cuidar do pet virtual (alimentar, descansar e brincar), com status de fome, felicidade e energia.</td><td>US-03</td><td><span class="tag loc">Implementado (dados locais)</span></td><td><code>pet_screen.dart</code></td></tr>
+  <tr><td>RF21</td><td>Personalizar o pet (raça, chapéu e óculos).</td><td>US-03</td><td><span class="tag loc">Implementado (dados locais)</span></td><td><code>pet_skin_screen.dart</code></td></tr>
+  <tr><td>RF22</td><td>Cumprir missões diárias de autocuidado, acumulando XP, nível e sequência de dias.</td><td>US-13</td><td><span class="tag loc">Implementado (dados locais)</span></td><td><code>missions_screen.dart</code> (<code>GamificationStatus</code>)</td></tr>
+  <tr><td>RF23</td><td>Desbloquear emblemas digitais ao atingir metas.</td><td>US-12</td><td><span class="tag loc">Implementado (dados locais)</span></td><td><code>missions_screen.dart</code> (<code>kBadgeCatalog</code>)</td></tr>
+  <tr><td>RF24</td><td>Jogar minijogos antiestresse (Quiz, Corrida e Damas).</td><td>US-09</td><td><span class="tag impl">Implementado</span></td><td><code>games_screen.dart</code>, <code>quiz_screen.dart</code>, <code>race_screen.dart</code>, <code>checkers_screen.dart</code></td></tr>
+  <tr><td>RF25</td><td>Configurar notificações: permissão do sistema, horário e categorias, com lembrete diário agendado no aparelho.</td><td>US-15</td><td><span class="tag loc">Implementado (dados locais)</span></td><td><code>notifications_screen.dart</code>, <code>notification_service.dart</code></td></tr>
+  <tr><td>RF26</td><td>Assinar ou cancelar o plano Premium (mensal ou anual), salvo no servidor. Não há cobrança real.</td><td>US-17</td><td><span class="tag par">Parcial / simulado</span></td><td><code>premium_screen.dart</code>, <code>PUT /usuarios/me/plano</code>, <code>assinaturaModel.js</code></td></tr>
+  <tr><td>RF27</td><td>Visualizar o perfil do usuário logado (nome, e-mail, foto, apelido, objetivo, plano e data de cadastro).</td><td>US-16</td><td><span class="tag impl">Implementado</span></td><td><code>profile_screen.dart</code>, <code>GET /usuarios/me</code></td></tr>
+  <tr><td>RF28</td><td>Configurar preferências gerais e de acessibilidade (comandos de voz, texto grande, alto contraste).</td><td>US-05</td><td><span class="tag par">Parcial / simulado</span></td><td><code>settings_screen.dart</code></td></tr>
+  <tr><td>RF29</td><td>Conectar Apple Health ou Google Fit e registrar a última sincronização.</td><td>US-04</td><td><span class="tag par">Parcial / simulado</span></td><td><code>health_sync_screen.dart</code></td></tr>
+  <tr><td>RF30</td><td>Interagir na comunidade (perfil, feed de humor e mensagens).</td><td>US-11</td><td><span class="tag par">Parcial / simulado</span></td><td><code>social_screen.dart</code></td></tr>
+</table>
+
+<h2>2.2. Requisitos Não-Funcionais</h2>
+<table>
+  <thead><tr><th style="width:7%">ID</th><th style="width:14%">Categoria</th><th>Requisito</th><th style="width:22%">Evidência</th></tr></thead>
+  <tr><td>RNF01</td><td>Portabilidade</td><td>Aplicativo em Flutter (Dart SDK ^3.12), com Android como plataforma-alvo do MVP. O mesmo código gera iOS, Web e desktop.</td><td><code>frontend/pubspec.yaml</code></td></tr>
+  <tr><td>RNF02</td><td>Tecnologia do servidor</td><td>API em Node.js 18+ com Express 5, escutando em <code>0.0.0.0</code> na porta 3000 (configurável por <code>PORT</code>) para aceitar emulador e dispositivos da rede.</td><td><code>backend/src/server.js</code></td></tr>
+  <tr><td>RNF03</td><td>Persistência</td><td>MySQL 8 com charset utf8mb4; acesso por pool de até 10 conexões; quatro tabelas (<code>users</code>, <code>registros_emocionais</code>, <code>codigos_verificacao</code>, <code>assinaturas</code>); o script pode ser executado de novo sem perder dados.</td><td><code>database.sql</code>, <code>config/database.js</code></td></tr>
+  <tr><td>RNF04</td><td>Segurança — autenticação</td><td>Senhas nunca chegam ao backend: a autenticação é do Firebase. Todas as rotas, exceto <code>GET /</code>, exigem <code>Authorization: Bearer &lt;ID token&gt;</code> validado pelo Firebase Admin SDK; sem token válido, a API responde 401.</td><td><code>middlewares/authMiddleware.js</code></td></tr>
+  <tr><td>RNF05</td><td>Segurança — credenciais</td><td>Chaves e senhas ficam fora do repositório: <code>.env</code> e <code>firebase-service-account.json</code> estão no <code>.gitignore</code>; <code>.env.example</code> serve de modelo.</td><td><code>.gitignore</code>, <code>backend/.env.example</code></td></tr>
+  <tr><td>RNF06</td><td>Desempenho e sessão</td><td>O cliente HTTP define tempo limite de 10 s e renova o ID token do Firebase (que expira em 1 hora) a cada chamada; as telas esperam no máximo 3 s pela API antes de mostrar os dados locais.</td><td><code>src/services/api_client.dart</code></td></tr>
+  <tr><td>RNF07</td><td>Disponibilidade sem rede</td><td>Registros emocionais (com fila de pendentes reenviados depois), pet, missões, histórico do chat e preferências são gravados no aparelho e funcionam sem conexão.</td><td>SharedPreferences, <code>emotional_entry_storage.dart</code></td></tr>
+  <tr><td>RNF08</td><td>Usabilidade e acessibilidade</td><td>Interface em português, tela de acessibilidade na abertura, opções de texto grande, alto contraste e comandos de voz; erros e confirmações exibidos em SnackBar.</td><td><code>accessibility_screen.dart</code>, <code>settings_screen.dart</code></td></tr>
+  <tr><td>RNF09</td><td>Manutenibilidade</td><td>Backend em MVC; URL da API centralizada em um único arquivo e definida na compilação (<code>--dart-define=API_BASE_URL</code>); regras de negócio isoladas em validadores puros.</td><td><code>ApiConfig</code>, <code>lib/src/utils/</code></td></tr>
+  <tr><td>RNF10</td><td>Testabilidade</td><td>108 testes automatizados, todos aprovados: 99 no app (unidade e widget: US-04, US-06, US-16, pet, gamificação e lembrete) e 9 na API (validação do registro emocional).</td><td><code>frontend/test/</code>, <code>backend/test/</code>, <code>resultado_testes.txt</code></td></tr>
+  <tr><td>RNF11</td><td>Privacidade (LGPD)</td><td>Cadastro exige aceite dos Termos de Uso e da Política de Privacidade.</td><td><code>4-MVP/docs/termos-de-uso.md</code>, <code>politica-de-privacidade.md</code></td></tr>
+  <tr><td>RNF12</td><td>Segurança emocional</td><td>O assistente prioriza o encaminhamento ao CVV (188) sempre que detecta mensagem de risco, antes de qualquer outra resposta.</td><td><code>chatbot_screen.dart</code></td></tr>
+  <tr><td>RNF13</td><td>Configurabilidade</td><td>Parâmetros de banco, porta, credencial do Firebase e servidor de e-mail (SMTP) lidos de variáveis de ambiente (dotenv). Sem SMTP, o código de verificação é impresso no terminal da API.</td><td><code>backend/.env.example</code></td></tr>
+  <tr><td>RNF14</td><td>Segurança — código de verificação</td><td>O código é gerado com gerador criptográfico, guardado apenas como hash SHA-256, comparado em tempo constante, usado uma única vez, com limite de 5 tentativas e de 1 reenvio por minuto.</td><td><code>authController.js</code>, <code>otpModel.js</code></td></tr>
+  <tr><td>RNF15</td><td>Distribuição</td><td>O APK é gerado com <code>flutter build apk --release</code>, apontando o app para o backend pelo parâmetro <code>API_BASE_URL</code>.</td><td><code>4-MVP/mvp/README.md</code></td></tr>
+</table>
+
+<h2>2.3. Regras de Negócio</h2>
+<p>Regras extraídas das classes de validação e de modelo. As regras RN01, RN04, RN07, RN08, RN09, RN10, RN11 e RN14 são verificadas por testes automatizados.</p>
+<table>
+  <thead><tr><th style="width:7%">ID</th><th>Regra</th><th style="width:25%">Onde é aplicada</th></tr></thead>
+  <tr><td>RN01</td><td>A senha deve ter no mínimo 6 caracteres e pelo menos um número.</td><td><code>ValidadorAuth.validarSenha()</code></td></tr>
+  <tr><td>RN02</td><td>Nome é obrigatório; e-mail deve ter formato válido; a confirmação deve ser igual à senha; os Termos devem ser aceitos para cadastrar.</td><td><code>ValidadorAuth</code>, <code>register_screen.dart</code></td></tr>
+  <tr><td>RN03</td><td>O login exige e-mail e senha preenchidos; credenciais inválidas exibem “E-mail ou senha incorretos.”; e-mail já cadastrado exibe “Este e-mail já está em uso.”.</td><td><code>login_screen.dart</code>, <code>AuthNotifier._tratarErroFirebase()</code></td></tr>
+  <tr><td>RN04</td><td>O código de verificação tem 6 dígitos aleatórios, é enviado por e-mail e expira em 15 minutos. O servidor guarda só o hash do código; o código vale uma única vez; após 5 tentativas erradas é preciso pedir outro; um novo envio só é aceito após 1 minuto. Sem SMTP configurado o código aparece no terminal da API. O cadastro com Google dispensa o código.</td><td><code>validarCodigoVerificacao()</code>, <code>authController.sendOtp / verifyOtp</code>, <code>otpModel.js</code></td></tr>
+  <tr><td>RN05</td><td>Cada usuário é identificado pelo <code>firebase_uid</code> (único). Na primeira sincronização é criado no MySQL com plano <code>padrao</code>; o e-mail também é único. Se o e-mail já existir com outro uid (conta recriada no Firebase), o cadastro existente é reaproveitado.</td><td><code>authController.syncUser</code>, <code>database.sql</code></td></tr>
+  <tr><td>RN06</td><td>Toda rota da API, exceto <code>GET /</code>, exige token do Firebase válido; caso contrário retorna 401. O e-mail e o usuário usados vêm sempre do token, nunca do corpo da requisição.</td><td><code>authMiddleware.js</code></td></tr>
+  <tr><td>RN07</td><td>Registro emocional: a escala é obrigatória e vai de 1 a 10; emoji e cor são opcionais, mas, se informados, devem pertencer ao conjunto de 9 emojis e à paleta de 6 cores; a nota tem no máximo 500 caracteres. O servidor repete a mesma validação.</td><td><code>ValidadorRegistroEmocional</code>, <code>humorController.validarRegistro</code></td></tr>
+  <tr><td>RN08</td><td>Frequência cardíaca: abaixo de 60 BPM = abaixo do normal; 60 a 100 = normal; acima de 100 = elevada. Leituras fora do normal geram alerta. O intervalo de atualização deve ficar entre 5 e 60 s.</td><td><code>ValidadorBpm</code></td></tr>
+  <tr><td>RN09</td><td>Missões: cada missão vale de 15 a 25 XP e só pode ser concluída uma vez por dia; as missões reiniciam na virada do dia; nível = ⌊XP / 100⌋ + 1; a sequência aumenta quando há conclusão em dias consecutivos e volta a 1 se um dia for pulado.</td><td><code>GamificationStatus</code></td></tr>
+  <tr><td>RN10</td><td>Emblemas: Primeira missão (1 missão), 10 missões cumpridas, Sequência de 3 dias, Sequência de 7 dias e Nível 5 alcançado. São verificados após cada missão concluída.</td><td><code>kBadgeCatalog</code></td></tr>
+  <tr><td>RN11</td><td>Pet: fome, felicidade e energia variam de 0 a 100 e caem a cada 30 s (−3, −2 e −1,5). Alimentar: +20 fome e +5 felicidade (bloqueado se fome = 100). Descansar: +25 energia (bloqueado se energia = 100). Brincar exige energia ≥ 10. Humor: média ≥ 70 feliz, ≥ 40 neutro, abaixo disso triste.</td><td><code>PetStatus</code>, <code>pet_screen.dart</code></td></tr>
+  <tr><td>RN12</td><td>Premium: plano mensal vale 30 dias e anual 365 dias a partir da assinatura, calculados no servidor; assinatura vencida volta ao plano padrão; ao cancelar, o acesso Premium é removido. Assinar ou cancelar exige conexão.</td><td><code>assinaturaModel.js</code>, <code>usuarioController.js</code>, <code>PremiumStatus</code></td></tr>
+  <tr><td>RN13</td><td>Assistente: mensagens com palavras de risco (ex.: “quero morrer”, “não aguento mais”) disparam o cartão de ajuda com o CVV 188; o histórico guarda no máximo as 200 últimas mensagens.</td><td><code>_LocalChatEngine</code>, <code>ChatStorage</code></td></tr>
+  <tr><td>RN14</td><td>Notificações: lembrete padrão às 20:00, repetido todos os dias no horário escolhido; categorias meditação, registro emocional, missões e premium ativadas e social desativada por padrão; o texto do lembrete segue as categorias ligadas.</td><td><code>NotificationSettings</code>, <code>NotificationService</code></td></tr>
+  <tr><td>RN15</td><td>Offline: por padrão, downloads só ocorrem em Wi-Fi.</td><td><code>OfflineSettings.wifiOnly</code></td></tr>
+  <tr><td>RN16</td><td>Sincronização do humor: o registro é salvo primeiro no aparelho e enviado ao servidor quando o usuário está logado; o identificador criado no aparelho evita duplicar o registro; o que não foi enviado fica em uma lista de pendentes e é reenviado na próxima sincronização; registros recusados com erro 400 são descartados; o histórico do servidor é mesclado ao local.</td><td><code>EmotionalEntryStorage</code>, <code>HumorRepository</code>, <code>humorModel.js</code></td></tr>
+</table>
+
+<!-- ============================ 3. UML ============================ -->
+<h1 class="page">3. Diagramas UML</h1>
+<h2>3.1. Diagramas de Casos de Uso</h2>
+<p>Os casos de uso foram separados em dois diagramas para legibilidade. Atores: <b>Visitante</b> (não autenticado), <b>Usuário Autenticado</b> (especialização do Visitante) e os sistemas externos <b>Firebase Authentication</b>, <b>Google Sign-In</b> e <b>Spotify</b>.</p>
+<figure><img src="../diagramas/uc1_conta.png" style="max-height:195mm"><figcaption>Figura 1 — Casos de uso de acesso e conta.</figcaption></figure>
+<div class="wide"><figure><img src="../diagramas/uc2_bemestar.png" style="max-height:165mm"><figcaption>Figura 2 — Casos de uso de bem-estar e engajamento.</figcaption></figure></div>
+
+<div class="page">
+<h3>Rastreabilidade casos de uso × requisitos</h3>
+<table>
+  <thead><tr><th>UC</th><th>Caso de uso</th><th>RF</th><th>UC</th><th>Caso de uso</th><th>RF</th></tr></thead>
+  <tr><td>UC01</td><td>Configurar acessibilidade inicial</td><td>RF01</td><td>UC15</td><td>Consultar histórico emocional</td><td>RF11</td></tr>
+  <tr><td>UC02</td><td>Cadastrar conta (e-mail e senha)</td><td>RF02, RF07</td><td>UC16</td><td>Visualizar termômetro e insights</td><td>RF12</td></tr>
+  <tr><td>UC03</td><td>Verificar código de confirmação</td><td>RF03</td><td>UC17</td><td>Monitorar frequência cardíaca</td><td>RF13</td></tr>
+  <tr><td>UC04</td><td>Entrar com e-mail e senha</td><td>RF04, RF07, RF08</td><td>UC18</td><td>Visualizar relatório</td><td>RF14</td></tr>
+  <tr><td>UC05</td><td>Entrar / cadastrar com Google</td><td>RF05, RF07</td><td>UC19</td><td>Conversar com o assistente</td><td>RF15</td></tr>
+  <tr><td>UC06</td><td>Recuperar senha</td><td>RF06</td><td>UC20</td><td>Realizar meditação guiada</td><td>RF16</td></tr>
+  <tr><td>UC07</td><td>Realizar onboarding</td><td>RF09</td><td>UC21</td><td>Ouvir sons e sleepcasts</td><td>RF17</td></tr>
+  <tr><td>UC08</td><td>Gerenciar perfil</td><td>RF27</td><td>UC22</td><td>Controlar músicas no Spotify</td><td>RF18</td></tr>
+  <tr><td>UC09</td><td>Assinar plano Premium</td><td>RF26</td><td>UC23</td><td>Gerenciar conteúdo offline</td><td>RF19</td></tr>
+  <tr><td>UC10</td><td>Configurar preferências</td><td>RF28</td><td>UC24</td><td>Cuidar do pet virtual</td><td>RF20</td></tr>
+  <tr><td>UC11</td><td>Configurar notificações</td><td>RF25</td><td>UC25</td><td>Personalizar o pet</td><td>RF21</td></tr>
+  <tr><td>UC12</td><td>Conectar dados de saúde</td><td>RF29</td><td>UC26</td><td>Cumprir missões diárias</td><td>RF22, RF23</td></tr>
+  <tr><td>UC13</td><td>Sair do app</td><td>RF08</td><td>UC27</td><td>Jogar minijogos</td><td>RF24</td></tr>
+  <tr><td>UC14</td><td>Registrar estado emocional</td><td>RF10</td><td>UC28</td><td>Interagir na comunidade</td><td>RF30</td></tr>
+</table>
+
+<h2>3.2. Especificação dos Casos de Uso</h2>
+<p>A seguir, a especificação completa dos casos de uso principais. Os demais aparecem de forma resumida ao final da seção.</p>
+
+<h3>UC02 — Cadastrar conta (e-mail e senha)</h3>
+<table>
+  <tr><td style="width:24%"><b>Atores</b></td><td>Visitante; Firebase Authentication</td></tr>
+  <tr><td><b>Pré-condições</b></td><td>App aberto na tela de cadastro.</td></tr>
+  <tr><td><b>Pós-condições</b></td><td>Conta criada no Firebase e registro criado na tabela <code>users</code>; sessão salva no aparelho; usuário na tela de verificação.</td></tr>
+  <tr><td><b>Fluxo principal</b></td><td>1. O usuário informa nome, e-mail, senha e confirmação e marca o aceite dos Termos.<br>2. O usuário toca <b>CRIAR CONTA</b>.<br>3. O sistema valida nome, e-mail, senha e confirmação (A1).<br>4. O sistema verifica o aceite dos Termos (A2).<br>5. O sistema cria a conta no Firebase e define o nome de exibição (A3).<br>6. O sistema obtém o token e chama <code>POST /auth/sync</code>; a API cria o usuário com plano padrão.<br>7. O sistema salva a sessão com o id do MySQL e exibe “Quase lá! Verifique seu e-mail.”.<br>8. O sistema abre a verificação de código (UC03).</td></tr>
+  <tr><td><b>Fluxos alternativos / exceção</b></td><td>A1 — Dado inválido: exibe a primeira mensagem de erro (ex.: “A senha deve conter pelo menos um número.”) e permanece na tela.<br>A2 — Termos não aceitos: exibe “Aceite os termos para continuar.”.<br>A3 — E-mail já usado: exibe “Este e-mail já está em uso.”.<br>A4 — Falha de rede ou da API: exibe a mensagem de erro retornada.</td></tr>
+  <tr><td><b>Regras de negócio</b></td><td>RN01, RN02, RN05</td></tr>
+  <tr><td><b>Implementação</b></td><td><code>register_screen.dart</code>, <code>auth_provider.dart</code>, <code>authController.syncUser</code></td></tr>
+</table>
+
+<h3>UC03 — Verificar código de confirmação (OTP)</h3>
+<table>
+  <tr><td style="width:24%"><b>Atores</b></td><td>Visitante recém-cadastrado; servidor de e-mail (SMTP)</td></tr>
+  <tr><td><b>Pré-condições</b></td><td>Cadastro por e-mail concluído (UC02); usuário logado no Firebase.</td></tr>
+  <tr><td><b>Pós-condições</b></td><td>Conta confirmada; usuário no onboarding (primeiro acesso) ou na Home.</td></tr>
+  <tr><td><b>Fluxo principal</b></td><td>1. Ao abrir a tela, o sistema pede o envio do código (<code>POST /auth/send-otp</code>).<br>2. A API gera um código aleatório de 6 dígitos, guarda o hash e o envia ao e-mail do usuário (A5).<br>3. O sistema exibe o campo do código e a contagem regressiva de 15:00.<br>4. O usuário digita os 6 dígitos e confirma.<br>5. O sistema valida o formato localmente (A1) e envia <code>POST /auth/verify-otp</code>.<br>6. A API confere o código, prazo e tentativas (A2, A3, A4) e o descarta após o uso.<br>7. Se for o primeiro acesso, abre o onboarding (UC07); senão, a Home.</td></tr>
+  <tr><td><b>Fluxos alternativos / exceção</b></td><td>A1 — Menos de 6 dígitos: “O código deve ter 6 dígitos.”.<br>A2 — Código diferente do esperado: “Código de verificação inválido.”.<br>A3 — Prazo esgotado: “Código expirado. Solicite um novo código.”.<br>A4 — 5 tentativas erradas: “Muitas tentativas. Solicite um novo código.”.<br>A5 — Reenvio antes de 1 minuto: “Aguarde 1 minuto para pedir um novo código.”; falha no envio: a mensagem aparece e o botão “Reenviar código” fica disponível.</td></tr>
+  <tr><td><b>Regras de negócio</b></td><td>RN04, RN06</td></tr>
+  <tr><td><b>Implementação</b></td><td><code>otp_verification_screen.dart</code>, <code>AuthService.enviarCodigo()</code> e <code>verificarCodigo()</code>, <code>authController.sendOtp / verifyOtp</code>, <code>otpModel.js</code>, <code>emailService.js</code></td></tr>
+</table>
+
+<h3>UC04 — Entrar com e-mail e senha</h3>
+<table>
+  <tr><td style="width:24%"><b>Atores</b></td><td>Visitante; Firebase Authentication</td></tr>
+  <tr><td><b>Pré-condições</b></td><td>Usuário possui conta.</td></tr>
+  <tr><td><b>Pós-condições</b></td><td>Sessão salva (token, id, nome) e Home aberta.</td></tr>
+  <tr><td><b>Fluxo principal</b></td><td>1. O usuário informa e-mail e senha e toca <b>ENTRAR</b>.<br>2. O sistema verifica se os campos estão preenchidos (A1).<br>3. O sistema autentica no Firebase (A2).<br>4. O sistema salva o token e sincroniza com <code>POST /auth/sync</code>.<br>5. A API devolve o usuário existente; o sistema atualiza a sessão com o id do MySQL.<br>6. O sistema abre a Home.</td></tr>
+  <tr><td><b>Fluxos alternativos / exceção</b></td><td>A1 — Campo vazio: “Por favor, preencha e-mail e senha.”.<br>A2 — Credenciais inválidas: “E-mail ou senha incorretos.”.<br>A3 — O usuário escolhe “Esqueci a senha” (UC06) ou “Criar minha conta” (UC02).</td></tr>
+  <tr><td><b>Regras de negócio</b></td><td>RN03, RN05, RN06</td></tr>
+  <tr><td><b>Implementação</b></td><td><code>login_screen.dart</code>, <code>AuthNotifier.login()</code></td></tr>
+</table>
+
+<h3>UC05 — Entrar / cadastrar com Google</h3>
+<table>
+  <tr><td style="width:24%"><b>Atores</b></td><td>Visitante; Google Sign-In; Firebase Authentication</td></tr>
+  <tr><td><b>Pré-condições</b></td><td>Conta Google disponível no aparelho; SHA-1 do app cadastrado no Firebase.</td></tr>
+  <tr><td><b>Pós-condições</b></td><td>Usuário autenticado, sincronizado no MySQL e na Home (sem código de verificação).</td></tr>
+  <tr><td><b>Fluxo principal</b></td><td>1. O usuário toca “Continuar com Google” (login) ou “Criar com Google” (cadastro).<br>2. O sistema abre o seletor de contas do Google.<br>3. O usuário escolhe a conta (A1).<br>4. O sistema autentica no Firebase com a credencial Google.<br>5. O sistema chama <code>POST /auth/sync</code> enviando o nome da conta; a API cria (201) ou devolve (200) o usuário.<br>6. O sistema salva a sessão e abre a Home.</td></tr>
+  <tr><td><b>Fluxos alternativos / exceção</b></td><td>A1 — Seleção cancelada: “Login com Google cancelado.”.<br>A2 — Falha de rede: “Não foi possível conectar ao Google. Verifique sua conexão.”.</td></tr>
+  <tr><td><b>Regras de negócio</b></td><td>RN04, RN05</td></tr>
+  <tr><td><b>Implementação</b></td><td><code>AuthService.loginComGoogle()</code></td></tr>
+</table>
+
+<h3>UC06 — Recuperar senha</h3>
+<table>
+  <tr><td style="width:24%"><b>Atores</b></td><td>Visitante; Firebase Authentication</td></tr>
+  <tr><td><b>Pré-condições</b></td><td>Usuário na tela de login.</td></tr>
+  <tr><td><b>Pós-condições</b></td><td>E-mail de redefinição enviado pelo Firebase.</td></tr>
+  <tr><td><b>Fluxo principal</b></td><td>1. O usuário toca “Esqueci a Senha”.<br>2. O usuário informa o e-mail e solicita o link.<br>3. O sistema valida o e-mail.<br>4. O sistema chama <code>sendPasswordResetEmail()</code>.<br>5. O sistema exibe a confirmação de envio.</td></tr>
+  <tr><td><b>Fluxos alternativos / exceção</b></td><td>A1 — E-mail inválido: exibe o erro de validação.<br>A2 — E-mail não cadastrado: exibe aviso correspondente.<br>A3 — Sem conexão: “Não foi possível conectar ao servidor. Verifique sua conexão.”.</td></tr>
+  <tr><td><b>Regras de negócio</b></td><td>RN02</td></tr>
+  <tr><td><b>Implementação</b></td><td><code>forgot_password_screen.dart</code></td></tr>
+</table>
+
+<h3>UC14 — Registrar estado emocional diário</h3>
+<table>
+  <tr><td style="width:24%"><b>Atores</b></td><td>Usuário autenticado</td></tr>
+  <tr><td><b>Pré-condições</b></td><td>Usuário na tela Saúde.</td></tr>
+  <tr><td><b>Pós-condições</b></td><td>Novo <code>EmotionalEntry</code> salvo no aparelho, visível no histórico e no termômetro, e enviado ao servidor (ou marcado como pendente).</td></tr>
+  <tr><td><b>Fluxo principal</b></td><td>1. O usuário abre <b>Registro emocional</b>.<br>2. Ajusta a escala de 1 a 10 e, se quiser, escolhe emoji, cor e escreve uma nota.<br>3. Toca <b>SALVAR</b>.<br>4. O sistema valida escala, emoji e cor (A1) e a nota (A2).<br>5. O sistema grava o registro com data e hora atuais no aparelho.<br>6. O sistema mostra a confirmação e o atalho para o histórico.<br>7. Em segundo plano, o sistema envia o registro à API (<code>POST /humor</code>); sem rede, ele fica pendente e é reenviado depois (A4).</td></tr>
+  <tr><td><b>Fluxos alternativos / exceção</b></td><td>A1 — Emoji ou cor fora do conjunto: exibe o primeiro erro.<br>A2 — Nota acima de 500 caracteres: “A nota não pode ultrapassar 500 caracteres.”.<br>A3 — Sem emoji/cor: o registro é salvo com emoji vazio e cor neutra <code>#808080</code>.<br>A4 — Sem conexão ou erro da API: o registro permanece no aparelho, com ícone de nuvem laranja no histórico.</td></tr>
+  <tr><td><b>Regras de negócio</b></td><td>RN07, RN16</td></tr>
+  <tr><td><b>Implementação</b></td><td><code>emotional_record_screen.dart</code>, <code>ValidadorRegistroEmocional</code>, <code>EmotionalEntryStorage</code>, <code>HumorRepository</code>, <code>humorController.js</code></td></tr>
+</table>
+
+<h3>UC17 — Monitorar frequência cardíaca</h3>
+<table>
+  <tr><td style="width:24%"><b>Atores</b></td><td>Usuário autenticado</td></tr>
+  <tr><td><b>Pré-condições</b></td><td>Usuário na Home.</td></tr>
+  <tr><td><b>Pós-condições</b></td><td>Leitura exibida e classificada.</td></tr>
+  <tr><td><b>Fluxo principal</b></td><td>1. O usuário toca <b>Saúde</b>.<br>2. O sistema mostra o BPM atual, sua classificação e o histórico da semana.<br>3. O usuário toca <b>START</b>.<br>4. O sistema inicia a animação de pulso e obtém uma nova leitura.<br>5. O sistema classifica a leitura e atualiza cor e rótulo.<br>6. O usuário toca <b>PARAR</b> para encerrar.</td></tr>
+  <tr><td><b>Fluxos alternativos / exceção</b></td><td>A1 — Leitura &lt; 60 ou &gt; 100 BPM: exibe “ABAIXO DO NORMAL” ou “ELEVADO”.<br>A2 — O usuário segue para registro emocional, assistente, histórico, termômetro ou relatório.</td></tr>
+  <tr><td><b>Regras de negócio</b></td><td>RN08</td></tr>
+  <tr><td><b>Implementação</b></td><td><code>monitor_screen.dart</code>, <code>ValidadorBpm</code>. No MVP a leitura é simulada (72–87 BPM).</td></tr>
+</table>
+
+<h3>UC19 — Conversar com o assistente de apoio</h3>
+<table>
+  <tr><td style="width:24%"><b>Atores</b></td><td>Usuário autenticado</td></tr>
+  <tr><td><b>Pré-condições</b></td><td>Usuário na tela Saúde.</td></tr>
+  <tr><td><b>Pós-condições</b></td><td>Conversa salva no aparelho.</td></tr>
+  <tr><td><b>Fluxo principal</b></td><td>1. O usuário abre o assistente; o sistema carrega histórico e estilo salvos.<br>2. O usuário escreve e envia uma mensagem.<br>3. O sistema verifica se a mensagem indica risco (A1).<br>4. O sistema gera a resposta conforme o estilo escolhido (acolhedor, direto ou motivacional).<br>5. O sistema exibe a resposta e salva o histórico.</td></tr>
+  <tr><td><b>Fluxos alternativos / exceção</b></td><td>A1 — Mensagem de risco: exibe primeiro o cartão de ajuda com o CVV 188.<br>A2 — O usuário troca o estilo do assistente ou limpa o histórico.</td></tr>
+  <tr><td><b>Regras de negócio</b></td><td>RN13</td></tr>
+  <tr><td><b>Implementação</b></td><td><code>chatbot_screen.dart</code> (<code>_LocalChatEngine</code>, <code>ChatStorage</code>)</td></tr>
+</table>
+
+<h3>UC20 — Realizar sessão de meditação guiada</h3>
+<table>
+  <tr><td style="width:24%"><b>Atores</b></td><td>Usuário autenticado</td></tr>
+  <tr><td><b>Pré-condições</b></td><td>Usuário na Home.</td></tr>
+  <tr><td><b>Pós-condições</b></td><td>Sessão concluída.</td></tr>
+  <tr><td><b>Fluxo principal</b></td><td>1. O usuário toca <b>Meditação</b> e lê a introdução.<br>2. Toca <b>COMEÇAR A MEDITAR</b> e escolhe uma sessão (Foco Mental 10 min, Sono Profundo 15 min, Reduzir Ansiedade 8 min ou Energia Matinal 5 min).<br>3. O sistema exibe o temporizador com a duração da sessão e a animação de respiração.<br>4. O usuário inicia; o sistema conta o tempo e alterna as instruções de respiração.<br>5. Ao zerar, o sistema indica a conclusão.</td></tr>
+  <tr><td><b>Fluxos alternativos / exceção</b></td><td>A1 — O usuário pausa e retoma a sessão.<br>A2 — O usuário sai antes do fim; o temporizador é cancelado.</td></tr>
+  <tr><td><b>Regras de negócio</b></td><td>—</td></tr>
+  <tr><td><b>Implementação</b></td><td><code>about_meditation_screen.dart</code>, <code>meditation_screen.dart</code>, <code>meditation_session_screen.dart</code></td></tr>
+</table>
+
+<h3>UC24 — Cuidar do pet virtual</h3>
+<table>
+  <tr><td style="width:24%"><b>Atores</b></td><td>Usuário autenticado</td></tr>
+  <tr><td><b>Pré-condições</b></td><td>Usuário na Home.</td></tr>
+  <tr><td><b>Pós-condições</b></td><td>Status e aparência do pet salvos no aparelho.</td></tr>
+  <tr><td><b>Fluxo principal</b></td><td>1. O usuário toca <b>Pet</b>; o sistema carrega status, raça e acessórios.<br>2. O sistema reduz os status a cada 30 s enquanto a tela está aberta.<br>3. O usuário escolhe <b>Alimentar</b>, <b>Descansar</b> ou <b>START</b> (brincar).<br>4. O sistema aplica o efeito da ação, salva e atualiza a expressão do pet.<br>5. Ao terminar o minijogo do pet, o sistema soma felicidade, desconta energia e fome e mostra fogos de artifício.</td></tr>
+  <tr><td><b>Fluxos alternativos / exceção</b></td><td>A1 — Fome em 100: “Seu pet já está cheio!”.<br>A2 — Energia em 100: “Seu pet está cheio de energia!”.<br>A3 — Energia &lt; 10 ao brincar: “Seu pet está cansado!”.<br>A4 — O usuário toca <b>SKINS</b> e personaliza o pet (UC25).</td></tr>
+  <tr><td><b>Regras de negócio</b></td><td>RN11</td></tr>
+  <tr><td><b>Implementação</b></td><td><code>pet_screen.dart</code>, <code>pet_skin_screen.dart</code></td></tr>
+</table>
+
+<h3>UC26 — Cumprir missões diárias</h3>
+<table>
+  <tr><td style="width:24%"><b>Atores</b></td><td>Usuário autenticado</td></tr>
+  <tr><td><b>Pré-condições</b></td><td>Usuário no Menu.</td></tr>
+  <tr><td><b>Pós-condições</b></td><td>XP, nível, sequência e emblemas atualizados e salvos.</td></tr>
+  <tr><td><b>Fluxo principal</b></td><td>1. O usuário abre <b>Missões</b>; o sistema carrega o progresso e reinicia as missões se mudou o dia.<br>2. O sistema mostra nível, barra de XP, sequência e as 4 missões do dia.<br>3. O usuário marca uma missão como feita.<br>4. O sistema soma o XP, atualiza a sequência e o nível e verifica os emblemas.<br>5. O sistema salva o progresso e destaca emblemas novos.</td></tr>
+  <tr><td><b>Fluxos alternativos / exceção</b></td><td>A1 — Missão já concluída hoje: nada é somado.</td></tr>
+  <tr><td><b>Regras de negócio</b></td><td>RN09, RN10</td></tr>
+  <tr><td><b>Implementação</b></td><td><code>missions_screen.dart</code> (<code>GamificationStatus</code>, <code>kBadgeCatalog</code>)</td></tr>
+</table>
+
+<h3>UC09 — Assinar plano Premium</h3>
+<table>
+  <tr><td style="width:24%"><b>Atores</b></td><td>Usuário autenticado</td></tr>
+  <tr><td><b>Pré-condições</b></td><td>Usuário no Perfil, com conexão.</td></tr>
+  <tr><td><b>Pós-condições</b></td><td>Assinatura gravada no servidor com data de expiração; status Premium ativo no app.</td></tr>
+  <tr><td><b>Fluxo principal</b></td><td>1. O usuário toca no botão Premium do perfil.<br>2. O sistema lista benefícios e os planos mensal e anual.<br>3. O usuário escolhe um plano e confirma.<br>4. O sistema envia <code>PUT /usuarios/me/plano</code>; o servidor calcula a expiração (30 ou 365 dias) e grava na tabela <code>assinaturas</code>.<br>5. O sistema atualiza a tela e guarda uma cópia no aparelho.</td></tr>
+  <tr><td><b>Fluxos alternativos / exceção</b></td><td>A1 — O usuário cancela a confirmação.<br>A2 — Usuário Premium cancela a assinatura: o servidor remove a assinatura e o status volta a não Premium.<br>A3 — Sem conexão: a operação é recusada com mensagem de erro.</td></tr>
+  <tr><td><b>Regras de negócio</b></td><td>RN12</td></tr>
+  <tr><td><b>Implementação</b></td><td><code>premium_screen.dart</code> (<code>PremiumStatus</code>), <code>UsuarioRepository</code>, <code>usuarioController.alterarPlano</code>. No MVP não há cobrança real.</td></tr>
+</table>
+
+<h3>Especificação resumida dos demais casos de uso</h3>
+<table>
+  <thead><tr><th style="width:7%">UC</th><th>Descrição do fluxo</th><th style="width:26%">Implementação</th></tr></thead>
+  <tr><td>UC01</td><td>Na abertura (após a Splash), o visitante liga ou desliga os comandos de voz e segue para o login.</td><td><code>accessibility_screen.dart</code></td></tr>
+  <tr><td>UC07</td><td>No primeiro acesso após a verificação, o usuário vê os slides de apresentação e escolhe apelido e objetivo (reduzir ansiedade, dormir melhor, melhorar o foco ou entender o humor).</td><td><code>onboarding_screen.dart</code>, <code>profile_setup_screen.dart</code></td></tr>
+  <tr><td>UC08</td><td>Menu → Perfil: exibe nome, e-mail, foto, apelido, objetivo, plano e data de cadastro, lidos de <code>GET /usuarios/me</code> (com dados locais se a API não responder), e o acesso ao Premium.</td><td><code>profile_screen.dart</code></td></tr>
+  <tr><td>UC10</td><td>Menu → Configurações: idioma, modo silencioso, permissões, qualidade de mídia e acessibilidade.</td><td><code>settings_screen.dart</code></td></tr>
+  <tr><td>UC11</td><td>Menu → Notificações: liga/desliga, permissão do sistema, horário do lembrete e categorias; o lembrete diário é agendado no aparelho e há um botão de teste (RN14).</td><td><code>notifications_screen.dart</code>, <code>notification_service.dart</code></td></tr>
+  <tr><td>UC12</td><td>Configurações → HealthKit &amp; Google Fit: conectar/desconectar provedores e ver a última sincronização.</td><td><code>health_sync_screen.dart</code></td></tr>
+  <tr><td>UC13</td><td>Menu → Sair: encerra a sessão do Firebase e da conta Google, apaga o token local e os registros emocionais do aparelho (eles continuam no servidor) e volta ao login.</td><td><code>menu_screen.dart</code></td></tr>
+  <tr><td>UC15</td><td>Lista os registros (mais recente primeiro) com média, melhor e pior, ícone de nuvem por registro (verde = no servidor, laranja = só no celular), “puxar para atualizar” e opção de limpar.</td><td><code>emotional_history_screen.dart</code></td></tr>
+  <tr><td>UC16</td><td>Mostra o termômetro do dia, barras dos últimos 7 dias, linha de 30 dias, tendência semanal e sugestões.</td><td><code>emotional_thermometer_screen.dart</code></td></tr>
+  <tr><td>UC18</td><td>Filtra semana ou mês e mostra estatísticas de humor, meditação e BPM.</td><td><code>report_screen.dart</code></td></tr>
+  <tr><td>UC21</td><td>Aba Sons ambiente (acústico, chuva, natureza, ruído branco) com mini player e volume; acesso aos sleepcasts com temporizador. O áudio é reproduzido de verdade.</td><td><code>music_screen.dart</code>, <code>sleepcasts_screen.dart</code></td></tr>
+  <tr><td>UC22</td><td>Aba Músicas → Abrir Spotify: autentica no app Spotify e controla playlists e faixas.</td><td><code>spotify_screen.dart</code></td></tr>
+  <tr><td>UC23</td><td>Menu → Offline: lista itens salvos, espaço ocupado, opções Wi-Fi e sincronização automática; remover item ou tudo (RN15).</td><td><code>offline_screen.dart</code></td></tr>
+  <tr><td>UC25</td><td>Escolher raça, chapéu e óculos com pré-visualização e confirmar.</td><td><code>pet_skin_screen.dart</code></td></tr>
+  <tr><td>UC27</td><td>Menu → Jogos: Quiz (9 perguntas), Corrida (3 faixas, obstáculos e moedas) e Damas contra o computador.</td><td><code>games_screen.dart</code> e jogos</td></tr>
+  <tr><td>UC28</td><td>Home → Comunidade: perfil com avatar, feed para compartilhar humor e mensagens.</td><td><code>social_screen.dart</code></td></tr>
+</table>
+</div>
+
+<!-- 3.3 Sequência -->
+<div class="wide">
+<h2 style="margin-top:0">3.3. Diagramas de Sequência</h2>
+<figure><img src="../diagramas/seq1_cadastro.png" style="max-height:150mm"><figcaption>Figura 3 — Cadastro com e-mail e senha (UC02). Atravessa as três camadas: View (Flutter), Controller (Express) e Model (MySQL).</figcaption></figure>
+<figure style="page-break-before:always"><img src="../diagramas/seq6_otp_envio.png" style="max-height:158mm"><figcaption>Figura 4 — Envio do código de confirmação por e-mail (UC03): geração, hash SHA-256, validade de 15 minutos e limite de 1 reenvio por minuto.</figcaption></figure>
+<figure style="page-break-before:always"><img src="../diagramas/seq7_otp_verificacao.png" style="max-height:158mm"><figcaption>Figura 5 — Conferência do código digitado (UC03): prazo, limite de 5 tentativas e uso único do código.</figcaption></figure>
+<figure style="page-break-before:always"><img src="../diagramas/seq2_login.png" style="max-height:155mm"><figcaption>Figura 6 — Login com e-mail e senha (UC04): o interceptor do Dio injeta o token em toda chamada à API.</figcaption></figure>
+<figure style="page-break-before:always"><img src="../diagramas/seq3_google.png" style="max-height:155mm"><figcaption>Figura 7 — Login ou cadastro com Google (UC05).</figcaption></figure>
+<figure style="page-break-before:always"><img src="../diagramas/seq4_emocional.png" style="max-height:155mm"><figcaption>Figura 8 — Registro emocional (UC14): salvo no aparelho e enviado à API em segundo plano, com fila de pendentes.</figcaption></figure>
+<figure style="page-break-before:always"><img src="../diagramas/seq8_historico_emocional.png" style="max-height:158mm"><figcaption>Figura 9 — Histórico emocional (UC15): sincronização com a API, mescla com os dados do aparelho e ícone de nuvem por registro.</figcaption></figure>
+<figure style="page-break-before:always"><img src="../diagramas/seq5_chatbot.png" style="max-height:155mm"><figcaption>Figura 10 — Conversa com o assistente (UC19), incluindo a detecção de mensagem de risco.</figcaption></figure>
+</div>
+
+<!-- 3.4 Atividades -->
+<h2 class="page">3.4. Diagramas de Atividades</h2>
+<figure><img src="../diagramas/act1_cadastro.png" style="max-height:215mm"><figcaption>Figura 11 — Cadastro com e-mail e senha, com raias Usuário, App, Firebase e API.</figcaption></figure>
+<div class="page">
+<figure><img src="../diagramas/act2_emocional.png" style="max-height:112mm"><figcaption>Figura 12 — Registrar estado emocional (UC14).</figcaption></figure>
+<figure><img src="../diagramas/act3_missao.png" style="max-height:112mm"><figcaption>Figura 13 — Cumprir missão diária (UC26).</figcaption></figure>
+</div>
+<div class="wide"><figure><img src="../diagramas/act4_pet.png" style="max-height:165mm"><figcaption>Figura 14 — Cuidar do pet virtual (UC24): o decaimento dos status corre em paralelo às ações do usuário.</figcaption></figure></div>
+<div class="page"><figure><img src="../diagramas/act5_bpm.png" style="max-height:215mm"><figcaption>Figura 15 — Monitorar frequência cardíaca (UC17).</figcaption></figure></div>
+
+<!-- 3.5 Classes -->
+<div class="wide">
+<h2 style="margin-top:0">3.5. Diagrama de Classes</h2>
+<p>O diagrama de classes foi dividido em cinco vistas, todas extraídas do código: (1) a API REST em MVC com as tabelas do MySQL; (2) o núcleo do app — telas de autenticação, provider Riverpod, repositório, serviços e validadores; (3) e (4) os modelos de domínio que o app persiste; (5) a camada de acesso à API e os serviços de apoio.</p>
+<figure><img src="../diagramas/cls1_backend.png" style="max-height:128mm"><figcaption>Figura 16 — Classes da API REST (Node.js + Express) e tabelas do MySQL.</figcaption></figure>
+<figure style="page-break-before:always"><img src="../diagramas/cls2_frontend_core.png" style="max-height:140mm"><figcaption>Figura 17 — App Flutter: autenticação, estado (Riverpod), serviços e regras de negócio (lib/src). Nota: na versão final, <code>AuthService</code> expõe <code>enviarCodigo()</code> e <code>verificarCodigo(codigo)</code> (o e-mail vem do token) e <code>ApiConfig.baseUrl</code> é definido na compilação; ver a Figura 20.</figcaption></figure>
+<figure style="page-break-before:always"><img src="../diagramas/cls3_frontend_dominio.png" style="max-height:150mm"><figcaption>Figura 18 — Modelos de domínio: registro emocional (sincronizado com a API) e gamificação.</figcaption></figure>
+</div>
+<figure class="page"><img src="../diagramas/cls4_frontend_preferencias.png" style="max-height:215mm"><figcaption>Figura 19 — Modelos de domínio: Premium, assistente, preferências, offline e onboarding.</figcaption></figure>
+<div class="wide"><figure><img src="../diagramas/cls5_api_cliente.png" style="max-height:165mm"><figcaption>Figura 20 — App Flutter: acesso à API e serviços de apoio (cliente HTTP, repositórios, sessão, lembrete e volume).</figcaption></figure></div>
+
+<!-- ============================ 4. ARQUITETURA ============================ -->
+<div class="wide">
+<h1 style="margin-top:0">4. Arquitetura</h1>
+<p>O SlowDown segue o estilo <b>cliente-servidor</b>, com o padrão arquitetural <b>MVC (Model-View-Controller)</b> definido no TP2: a <b>View</b> é o app Flutter, o <b>Controller</b> é a API REST em Express e o <b>Model</b> é a camada que acessa o MySQL. A autenticação é delegada a um serviço externo (Firebase) e o envio do código de verificação, a um servidor SMTP. A Figura 21 mostra os containers efetivamente implementados.</p>
+<figure><img src="../diagramas/arq_containers.png" style="max-height:122mm"><figcaption>Figura 21 — Visão de containers do sistema implementado.</figcaption></figure>
+</div>
+
+<div class="page">
+<h2>Camadas e responsabilidades</h2>
+<table>
+  <thead><tr><th style="width:15%">Camada MVC</th><th style="width:38%">Onde está no código</th><th>Responsabilidade</th></tr></thead>
+  <tr><td><b>View</b></td><td><code>frontend/lib/screens/</code> (42 telas), <code>splash_screen.dart</code>, <code>accessibility_screen.dart</code></td><td>Interface, captura de ações e navegação. Não executa SQL nem conhece a URL da API diretamente.</td></tr>
+  <tr><td>Apoio à View (cliente)</td><td><code>lib/src/providers</code>, <code>repositories</code>, <code>services</code>, <code>models</code>, <code>utils</code></td><td>Estado da autenticação (Riverpod), chamadas HTTP (Dio) com o token do Firebase, sessão local, repositórios da API (usuário, humor, perfil), lembrete diário e validadores das regras de negócio.</td></tr>
+  <tr><td><b>Controller</b></td><td><code>backend/src/routes</code>, <code>middlewares</code>, <code>controllers</code></td><td>Recebe a requisição, valida o token e aplica a regra (criar ou devolver usuário; enviar e verificar código; registrar e listar humor; consultar perfil e alterar plano).</td></tr>
+  <tr><td><b>Model</b></td><td><code>backend/src/models/*.js</code>, <code>config/database.js</code></td><td>Único ponto que executa SQL no MySQL (<code>userModel</code>, <code>otpModel</code>, <code>humorModel</code>, <code>assinaturaModel</code>).</td></tr>
+  <tr><td>Serviço</td><td><code>backend/src/services/emailService.js</code></td><td>Envio do código de verificação por SMTP (ou impressão no terminal em desenvolvimento).</td></tr>
+</table>
+
+<h2>Endpoints da API</h2>
+<table>
+  <thead><tr><th style="width:21%">Método e rota</th><th style="width:11%">Proteção</th><th style="width:24%">Entrada</th><th>Respostas</th></tr></thead>
+  <tr><td><code>GET /</code></td><td>Pública</td><td>—</td><td>200 <code>{ status: "ok" }</code> (teste de saúde)</td></tr>
+  <tr><td><code>POST /auth/sync</code></td><td>Bearer token</td><td><code>{ nome }</code> (opcional)</td><td>200 usuário existente · 201 usuário criado · 401 token ausente/inválido · 500 erro de banco</td></tr>
+  <tr><td><code>POST /auth/send-otp</code></td><td>Bearer token</td><td>— (e-mail vem do token)</td><td>200 <code>{ expiraEmSegundos: 900 }</code> · 429 reenvio em menos de 1 min · 401 · 500</td></tr>
+  <tr><td><code>POST /auth/verify-otp</code></td><td>Bearer token</td><td><code>{ codigo }</code></td><td>200 verificado · 400 formato, inválido, expirado ou sem código · 429 5 tentativas · 401 · 500</td></tr>
+  <tr><td><code>POST /humor</code></td><td>Bearer token</td><td><code>{ id, escala, emoji?, label?, cor_hex?, nota?, data }</code></td><td>201 salvo · 400 dado inválido · 404 usuário não sincronizado · 401 · 500</td></tr>
+  <tr><td><code>GET /humor</code></td><td>Bearer token</td><td>—</td><td>200 <code>{ registros: [...] }</code> · 404 · 401 · 500</td></tr>
+  <tr><td><code>DELETE /humor</code></td><td>Bearer token</td><td>—</td><td>200 histórico apagado · 404 · 401 · 500</td></tr>
+  <tr><td><code>GET /usuarios/me</code></td><td>Bearer token</td><td>—</td><td>200 <code>{ usuario, assinatura }</code> · 404 · 401 · 500</td></tr>
+  <tr><td><code>PUT /usuarios/me/plano</code></td><td>Bearer token</td><td><code>{ plano: "mensal" | "anual" | "nenhum" }</code></td><td>200 perfil atualizado · 400 plano inválido · 404 · 401 · 500</td></tr>
+</table>
+
+<h2>Estrutura de pastas</h2>
+<pre><code>4-MVP/mvp/
+├── backend/                       API REST (Node.js + Express)
+│   ├── database.sql               banco slowdown_db e as 4 tabelas (pode ser reexecutado)
+│   ├── .env.example               modelo das variáveis de ambiente (banco, Firebase, SMTP)
+│   ├── test/humor.test.js         testes de unidade (npm test)
+│   └── src/
+│       ├── server.js              ponto de entrada (porta 3000)
+│       ├── routes/                authRoutes, humorRoutes, usuarioRoutes
+│       ├── middlewares/           verifyFirebaseToken
+│       ├── controllers/           authController, humorController, usuarioController
+│       ├── models/                userModel, otpModel, humorModel, assinaturaModel
+│       ├── services/              emailService (SMTP)
+│       └── config/                pool MySQL e Firebase Admin
+└── frontend/                      App Flutter
+    ├── lib/main.dart              inicializa Firebase, notificações e ProviderScope
+    ├── lib/screens/               telas (View) e modelos persistidos localmente
+    ├── lib/src/providers/         AuthNotifier (Riverpod)
+    ├── lib/src/repositories/      Auth, Humor e Usuario (chamadas à API)
+    ├── lib/src/services/          ApiConfig, api_client (Dio), SessionManager, AuthService,
+    │                              NotificationService, VolumePrefs
+    ├── lib/src/models/            UsuarioModel
+    ├── lib/src/utils/             validadores (regras de negócio puras)
+    ├── assets/sons/               áudios dos sons ambiente e sleepcasts
+    └── test/                      testes de unidade e de widget</code></pre>
+
+<h2>Tecnologias</h2>
+<table>
+  <thead><tr><th style="width:20%">Camada</th><th>Tecnologia (versão no projeto)</th></tr></thead>
+  <tr><td>App</td><td>Flutter / Dart ^3.12, flutter_riverpod ^3.3, dio ^5.9, http ^1.6, shared_preferences ^2.5, firebase_core ^4.11, firebase_auth ^6.5, google_sign_in ^6.2, spotify_sdk ^3.0, audioplayers ^6.1, flutter_local_notifications ^19.4</td></tr>
+  <tr><td>API</td><td>Node.js 18+, express ^5.2, firebase-admin ^14.0, mysql2 ^3.22, nodemailer ^7.0, cors, dotenv; nodemon em desenvolvimento</td></tr>
+  <tr><td>Banco</td><td>MySQL 8 (utf8mb4)</td></tr>
+  <tr><td>Serviços externos</td><td>Firebase Authentication (projeto <code>slowdown-app-enga</code>), Google Sign-In, Spotify App Remote, servidor SMTP (opcional)</td></tr>
+  <tr><td>Qualidade e gestão</td><td>flutter_test, flutter_lints, node:test; Git + GitHub (Git Flow simplificado, Pull Requests), GitHub Projects</td></tr>
+</table>
+
+<h2>Arquitetura planejada × implementada</h2>
+<p>Para manter a documentação fiel ao software, a tabela registra os itens previstos no TP2 e o que existe no MVP final.</p>
+<table>
+  <thead><tr><th style="width:30%">Previsto no TP2</th><th>Situação no MVP</th></tr></thead>
+  <tr><td>Gemini API no chatbot</td><td>Substituída por motor de regras local (<code>_LocalChatEngine</code>); integração prevista via endpoint próprio da API.</td></tr>
+  <tr><td>Stripe API (Premium)</td><td>Não integrada. O plano é salvo no servidor (tabela <code>assinaturas</code>), sem cobrança.</td></tr>
+  <tr><td>Firebase Cloud Messaging</td><td>Não integrado. Em seu lugar, o lembrete diário é agendado no aparelho com <code>flutter_local_notifications</code>.</td></tr>
+  <tr><td>Google Fit / Health Connect</td><td>Código preparado e desativado em <code>health_service.dart</code>; BPM simulado.</td></tr>
+  <tr><td>Google Speech-to-Text</td><td>Não integrado; a preferência de comandos de voz é salva.</td></tr>
+  <tr><td>Persistência do humor no MySQL</td><td><b>Implementada</b>: tabela <code>registros_emocionais</code> e rotas <code>/humor</code>, com cópia no aparelho para uso offline.</td></tr>
+  <tr><td>Verificação de e-mail por código</td><td><b>Implementada</b>: <code>/auth/send-otp</code> e <code>/auth/verify-otp</code>, com envio por SMTP (nodemailer).</td></tr>
+</table>
+</div>
+
+<!-- ============================ 5. PADRÕES ============================ -->
+<h1 class="page">5. Padrões de Projeto</h1>
+<p>Padrões identificados no código-fonte, com o problema que cada um resolve e um trecho real do repositório.</p>
+
+<h2>5.1. MVC (Model-View-Controller) <span class="tag" style="background:#eee">arquitetural</span></h2>
+<p><b>Problema que resolve:</b> separar interface, regras e acesso a dados para que mudanças em uma camada não afetem as outras.<br><b>Onde está:</b> Rotas → middleware → controllers (<code>authController</code>, <code>humorController</code>, <code>usuarioController</code>) → models (<code>userModel</code>, <code>otpModel</code>, <code>humorModel</code>, <code>assinaturaModel</code>); telas Flutter (View). O controller nunca executa SQL.</p>
+<pre><code>// controllers/authController.js
+const usuarioExistente = await buscarPorFirebaseUid(uid);   // chama o Model
+if (usuarioExistente) return res.status(200).json({ usuario: usuarioExistente });
+const novoId = await criar({ firebaseUid: uid, nome, email });</code></pre>
+
+<h2>5.2. Repository <span class="tag" style="background:#eee">estrutural / acesso a dados</span></h2>
+<p><b>Problema que resolve:</b> esconder das telas de onde vêm os dados (HTTP, banco local) atrás de uma interface por domínio.<br><b>Onde está:</b> <code>AuthRepository</code> encapsula <code>/auth/sync</code>; <code>HumorRepository</code> encapsula <code>/humor</code>; <code>UsuarioRepository</code> encapsula <code>/usuarios/me</code>. <code>EmotionalEntryStorage</code> combina o armazenamento local e o <code>HumorRepository</code> (offline-first), então as telas não sabem de onde vêm os registros.</p>
+<pre><code>class HumorRepository {
+  final Dio _client;
+  HumorRepository([Dio? client]) : _client = client ?? criarDio();
+  Future&lt;void&gt; enviar(Map&lt;String, dynamic&gt; registro) async =&gt;
+      await _client.post('/humor', data: { 'id': registro['id'], 'escala': registro['escala'], /* ... */ });
+  Future&lt;List&lt;Map&lt;String, dynamic&gt;&gt;&gt; listar() async { /* GET /humor */ }
+}</code></pre>
+
+<h2>5.3. Injeção de Dependência (Provider) <span class="tag" style="background:#eee">criacional</span></h2>
+<p><b>Problema que resolve:</b> evitar que as classes criem suas próprias dependências, facilitando troca e testes.<br><b>Onde está:</b> Riverpod: <code>dioProvider</code> cria o cliente HTTP; <code>authRepositoryProvider</code> injeta esse cliente no repositório; <code>AuthNotifier</code> obtém o repositório por <code>ref.read</code>. Os repositórios de humor e usuário aceitam um cliente Dio no construtor, e <code>EmotionalEntryStorage.api</code> permite trocar a API por uma falsa nos testes.</p>
+<pre><code>final authRepositoryProvider = Provider&lt;AuthRepository&gt;((ref) {
+  return AuthRepository(ref.watch(dioProvider));   // dependência injetada
+});</code></pre>
+
+<h2>5.4. Observer <span class="tag" style="background:#eee">comportamental</span></h2>
+<p><b>Problema que resolve:</b> atualizar a interface automaticamente quando o estado muda, sem acoplamento direto.<br><b>Onde está:</b> <code>AuthNotifier</code> (AsyncNotifier) publica estados loading/data/error; a <code>LoginScreen</code> observa com <code>ref.watch</code> e mostra o carregamento. Também usado por <code>setState</code> e <code>AnimationController</code> nas telas.</p>
+<pre><code>// login_screen.dart
+final authState = ref.watch(authNotifierProvider);   // inscreve a tela
+final isLoadingLocal = authState.isLoading;</code></pre>
+
+<h2>5.5. Chain of Responsibility (Middleware e Interceptor) <span class="tag" style="background:#eee">comportamental</span></h2>
+<p><b>Problema que resolve:</b> aplicar etapas transversais (autenticação, cabeçalhos) antes do tratamento da requisição.<br><b>Onde está:</b> no servidor, <code>verifyFirebaseToken</code> valida o token e chama <code>next()</code> ou encerra com 401. No app, o interceptor do Dio obtém o token atual do Firebase (renovado automaticamente) e o adiciona a toda requisição.</p>
+<pre><code>router.post('/sync', verifyFirebaseToken, syncUser);
+
+// api_client.dart
+onRequest: (options, handler) async {
+  final token = await _tokenAtual();          // renova o ID token do Firebase se preciso
+  if (token != null) options.headers['Authorization'] = 'Bearer $token';
+  return handler.next(options);
+}</code></pre>
+
+<h2>5.6. Singleton <span class="tag" style="background:#eee">criacional</span></h2>
+<p><b>Problema que resolve:</b> garantir uma única instância de recursos caros ou globais.<br><b>Onde está:</b> pool de conexões MySQL e app Firebase Admin exportados por módulo (o Node mantém uma única instância em cache); no app, <code>FirebaseAuth.instance</code> e <code>SharedPreferences.getInstance()</code>.</p>
+<pre><code>// config/database.js
+const pool = mysql.createPool({ /* ... */ connectionLimit: 10 });
+module.exports = pool;   // todos os require() recebem o mesmo pool</code></pre>
+
+<h2>5.7. Factory Method (construtores nomeados) <span class="tag" style="background:#eee">criacional</span></h2>
+<p><b>Problema que resolve:</b> criar objetos válidos de forma expressiva, escondendo a regra de montagem.<br><b>Onde está:</b> <code>AuthResult.sucessoCom()</code> / <code>AuthResult.erro()</code>, <code>ResultadoBpm.aceito()</code> / <code>rejeitado()</code>, <code>UsuarioModel.fromJson()</code>, <code>EmotionalEntry.fromJson()</code>, <code>PremiumStatus.fromApi()</code>.</p>
+<pre><code>factory ResultadoBpm.aceito(StatusBpm status) =&gt; ResultadoBpm._(
+      valido: true, status: status, gerarAlerta: ValidadorBpm.gerarAlerta(status));
+factory ResultadoBpm.rejeitado(String mensagem) =&gt; ResultadoBpm._(
+      valido: false, gerarAlerta: false, mensagemErro: mensagem);</code></pre>
+
+<h2>5.8. Strategy <span class="tag" style="background:#eee">comportamental</span></h2>
+<p><b>Problema que resolve:</b> variar um algoritmo sem alterar quem o usa.<br><b>Onde está:</b> cada <code>BadgeInfo</code> recebe sua condição de desbloqueio como função; <code>GamificationStatus</code> apenas percorre o catálogo. O <code>ChatbotStyle</code> escolhe a estratégia de resposta do assistente.</p>
+<pre><code>BadgeInfo(id: 'streak_7', title: 'Sequência de 7 dias',
+          unlockCondition: (s) =&gt; s.streakDays &gt;= 7),
+// ...
+for (final badge in kBadgeCatalog) {
+  if (badge.unlockCondition(this)) unlockedBadgeIds.add(badge.id);
+}</code></pre>
+
+<h2>5.9. Facade <span class="tag" style="background:#eee">estrutural</span></h2>
+<p><b>Problema que resolve:</b> oferecer uma interface simples para um conjunto de chamadas complexas.<br><b>Onde está:</b> <code>SessionManager</code> esconde as chaves do SharedPreferences; <code>AuthService.loginComGoogle()</code> reúne Google Sign-In, Firebase, API e sessão em um único método usado pelas telas; <code>NotificationService.atualizarLembrete()</code> esconde o agendamento do lembrete diário.</p>
+<pre><code>static Future&lt;void&gt; salvarSessao({required String token,
+    required int usuarioId, required String usuarioNome}) async {
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setString(_chaveToken, token);
+  await prefs.setInt(_chaveUsuarioId, usuarioId);
+  await prefs.setString(_chaveUsuarioNome, usuarioNome);
+}</code></pre>
+
+<!-- ============================ 6. PROTOTIPAÇÃO ============================ -->
+<h1 class="page">6. Prototipação das Telas</h1>
+<p>O protótipo de alta fidelidade foi desenhado no Figma e implementado em Flutter. As capturas abaixo foram feitas do aplicativo em execução (pasta <code>4-MVP/prints</code>), e a Figura 22 mostra como as telas se ligam.</p>
+<p>Identidade visual: amarelo <code>#F5B800</code> na barra superior e botões, fundo em degradê creme (<code>#F5F0A0</code> → <code>#E8E4A0</code>), texto escuro <code>#1C1C1C</code>, logotipo “SLOW DOWN” e o gato-mascote.</p>
+<figure><img src="../diagramas/nav.png" style="max-height:165mm"><figcaption>Figura 22 — Mapa de navegação entre as telas do aplicativo.</figcaption></figure>
+
+<div class="page">
+<div class="grid4">
+  <figure><img src="../../4-MVP/prints/tela_login.png"><figcaption>Login (UC04, UC05)</figcaption></figure>
+  <figure><img src="../../4-MVP/prints/tela_cadastro.png"><figcaption>Cadastro (UC02)</figcaption></figure>
+  <figure><img src="../../4-MVP/prints/Tela_cadastro_google.png"><figcaption>Cadastro com Google (UC05)</figcaption></figure>
+  <figure><img src="../../4-MVP/prints/tela_principal.png"><figcaption>Home — Meditação, Sons, Pet e Saúde</figcaption></figure>
+  <figure><img src="../../4-MVP/prints/tela_menu.png"><figcaption>Menu (UC08, UC10, UC13)</figcaption></figure>
+  <figure><img src="../../4-MVP/prints/tela_perfil.png"><figcaption>Perfil (UC08)</figcaption></figure>
+</div>
+<p class="small">Figura 23 — Telas de acesso, Home, Menu e Perfil. A captura do Menu é anterior à inclusão dos botões Notificações, Missões, Jogos e Offline, e a do Perfil é anterior à leitura dos dados reais pela API (<code>GET /usuarios/me</code>); na versão final o Perfil mostra o usuário logado.</p>
+</div>
+
+<div class="page">
+<div class="grid4">
+  <figure><img src="../../4-MVP/prints/tela_meditacao.png"><figcaption>Sobre a meditação (UC20)</figcaption></figure>
+  <figure><img src="../../4-MVP/prints/tela_escolha_meditacao.png"><figcaption>Escolha da sessão (UC20)</figcaption></figure>
+  <figure><img src="../../4-MVP/prints/tela_musica.png"><figcaption>Sons ambiente (UC21)</figcaption></figure>
+  <figure><img src="../../4-MVP/prints/tela_vincular_spotify.png"><figcaption>Integração Spotify (UC22)</figcaption></figure>
+  <figure><img src="../../4-MVP/prints/tela_pet.png"><figcaption>Pet virtual (UC24)</figcaption></figure>
+  <figure><img src="../../4-MVP/prints/tela_customizacao_pet.png"><figcaption>Personalizar pet (UC25)</figcaption></figure>
+  <figure><img src="../../4-MVP/prints/tela_game.png"><figcaption>Minijogo do pet (UC24)</figcaption></figure>
+  <figure><img src="../../4-MVP/prints/tela_frequencia_BPM.png"><figcaption>Monitor de BPM (UC17)</figcaption></figure>
+</div>
+<p class="small">Figura 24 — Telas de relaxamento, pet e monitoramento.</p>
+</div>
+
+<!-- ============================ APÊNDICE ============================ -->
+<h1 class="page">Apêndice A — Gerência de configuração e versionamento</h1>
+<p>O código e esta documentação são itens de configuração versionados no GitHub (<code>github.com/kaiosdev/projeto-pratico-es</code>). A equipe adota um Git Flow simplificado, com Pull Requests em todas as integrações:</p>
+<table>
+  <thead><tr><th style="width:20%">Branch</th><th>Papel</th><th style="width:30%">Recebe merge de</th></tr></thead>
+  <tr><td><code>main</code></td><td>Versão entregue (baseline); cada entrega recebe uma tag (ex.: <code>v1.0.0</code>, <code>v1.2.0</code>).</td><td><code>develop</code> (Pull Request)</td></tr>
+  <tr><td><code>develop</code></td><td>Integração das funcionalidades e da documentação em andamento.</td><td><code>feature/*</code> (Pull Request)</td></tr>
+  <tr><td><code>feature/&lt;nome&gt;</code></td><td>Uma mudança isolada (funcionalidade, correção, documentação). Apagada após o merge.</td><td>—</td></tr>
+</table>
+<p>As branches intermediárias <code>release</code> e <code>development</code>, usadas no início da entrega, foram incorporadas à <code>main</code> e removidas para manter um fluxo simples com duas branches permanentes.</p>
+<p><b>Commits semânticos</b>, pequenos e descritivos, no formato <code>:emoji: tipo(escopo): descrição</code>, por exemplo:</p>
+<pre><code>:sparkles: feat(config): permite definir a URL da API por --dart-define
+:bug: fix(menu): encerra sessão do Firebase ao sair do app
+:recycle: refactor(monitor): usa ValidadorBpm para classificar a frequência cardíaca
+:memo: docs(documentacao): atualiza a documentação do sistema para a versão 2.1
+:wrench: chore(deps): sincroniza pubspec.lock e registrantes de plugins</code></pre>
+<p>O arquivo <code>.gitignore</code> impede o envio de credenciais (<code>.env</code>, chave do Firebase Admin) e de arquivos gerados (<code>node_modules/</code>, <code>build/</code>, <code>.dart_tool/</code>). As regras completas estão em <code>CONTRIBUTING.md</code>, o histórico de versões em <code>CHANGELOG.md</code> e o modelo de Pull Request em <code>.github/pull_request_template.md</code>.</p>
+
+<h2>Como gerar o APK e rodar o sistema</h2>
+<pre><code># Backend (terminal 1)
+cd 4-MVP/mvp/backend
+npm install
+npm start                      # API em http://0.0.0.0:3000
+
+# App (terminal 2) — apontando para o IP da máquina do backend
+cd 4-MVP/mvp/frontend
+flutter build apk --release --dart-define=API_BASE_URL=http://&lt;IP-da-máquina&gt;:3000
+# arquivo: build/app/outputs/flutter-apk/app-release.apk</code></pre>
+
+</body>
+</html>
